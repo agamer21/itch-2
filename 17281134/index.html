@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<title>Hardware Tycoon - v0.3.2</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f; --surface:#111118; --card:#1a1a24; --border:#2a2a35;
+  --text:#ffffff; --text-secondary:#a0a0b0; --text-tertiary:#606070;
+  --blue:#378ADD; --blue-bg:#1a3a5f; --green:#3FB950; --green-bg:#1a3a2a;
+  --red:#F85149; --red-bg:#3a1e1e; --amber:#D29922; --amber-bg:#3a2e1e;
+  --purple:#A371F7; --purple-bg:#2d1f4a; --cyan:#79C0FF; --cyan-bg:#1f3a5f;
+}
+body{font-family:'Segoe UI','Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:13px;overflow:hidden}
+#game-container{display:flex;flex-direction:column;height:100vh;width:100vw;background:var(--bg);overflow:hidden}
+
+/* HEADER */
+#header{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap}
+#company-icon{width:32px;height:32px;border-radius:8px;object-fit:cover;background:var(--card);border:1px solid var(--border)}
+#header-title{font-size:18px;font-weight:700}
+#company-info{font-size:12px;color:var(--text-secondary);margin-left:8px}
+.stat{background:var(--card);padding:6px 14px;border-radius:20px;font-size:12px;border:1px solid var(--border)}
+.stat b{color:var(--cyan);font-weight:600}
+#header-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+#date-label{font-family:monospace;background:var(--card);padding:6px 14px;border-radius:20px;font-size:12px}
+.btn-sm{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:12px;cursor:pointer;color:var(--text)}
+.btn-sm:hover{background:var(--blue);border-color:var(--blue)}
+.btn-sm.on{background:var(--blue);border-color:var(--blue)}
+
+/* LAYOUT */
+#main-layout{display:flex;flex:1;overflow:hidden}
+#sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:12px;gap:4px;overflow-y:auto;position:relative}
+.sidebar-section{font-size:10px;color:var(--text-tertiary);padding:12px 8px 4px;text-transform:uppercase;letter-spacing:1px}
+.sidebar-btn{background:transparent;border:none;text-align:left;padding:10px 12px;border-radius:10px;font-size:13px;color:var(--text-secondary);cursor:pointer;transition:all 0.2s}
+.sidebar-btn:hover{background:var(--card);color:var(--text)}
+.sidebar-btn.active{background:var(--blue-bg);color:var(--blue);font-weight:500}
+#main-area{flex:1;overflow-y:auto;padding:16px}
+.version-footer{position:absolute;bottom:16px;left:16px;font-size:9px;color:var(--text-tertiary);font-family:monospace}
+
+/* PANELS */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:16px}
+.panel-title{font-size:14px;font-weight:600;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.tab{display:none}
+.tab.active{display:block}
+
+/* STAT CARDS */
+.stat-grid{display:grid;gap:12px;margin-bottom:16px}
+.grid-4{grid-template-columns:repeat(4,1fr)}
+.stat-card{background:var(--card);border-radius:14px;padding:14px;border:1px solid var(--border)}
+.stat-card .label{font-size:11px;color:var(--text-tertiary)}
+.stat-card .value{font-size:28px;font-weight:700;margin:4px 0}
+.stat-card .sub{font-size:11px;color:var(--text-secondary)}
+
+/* METRICS GRID */
+.metrics-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
+.metric-card-large{background:var(--card);border-radius:12px;padding:12px;text-align:center}
+.metric-card-large .metric-value{font-size:24px;font-weight:700;margin:8px 0}
+.metric-card-large .metric-label{font-size:10px;color:var(--text-tertiary)}
+.metric-bar-container{height:6px;background:var(--border);border-radius:3px;margin-top:8px;overflow:hidden}
+.metric-bar-fill{height:100%;border-radius:3px;transition:width 0.3s}
+
+/* CHARTS */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.chart-card{background:var(--card);border-radius:14px;padding:14px;border:1px solid var(--border)}
+.chart-title{font-size:12px;font-weight:600;margin-bottom:12px;color:var(--text-secondary)}
+.rep-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.rep-fill{height:100%;background:linear-gradient(90deg,#3FB950,#D29922);border-radius:4px;transition:width 0.5s}
+.rep-labels{display:flex;justify-content:space-between;margin-top:6px;font-size:10px;color:var(--text-tertiary)}
+.top-product-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)}
+.top-product-name{font-weight:500}
+.top-product-sales{color:var(--green)}
+
+/* COMPONENT SELECTOR */
+.comp-selector{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.comp-btn{background:var(--card);border:1px solid var(--border);border-radius:30px;padding:8px 20px;font-size:13px;cursor:pointer;color:var(--text-secondary)}
+.comp-btn:hover{background:var(--blue-bg);border-color:var(--blue)}
+.comp-btn.active{background:var(--blue);border-color:var(--blue);color:white}
+.comp-btn.locked{opacity:0.5;cursor:not-allowed}
+
+/* DESIGN GRID */
+.design-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-group{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.form-group label{font-size:11px;color:var(--text-secondary);font-weight:500}
+.form-group input,.form-group select{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--text);font-size:13px}
+.form-group input[type=range]{padding:0;height:6px}
+.form-group input[type=number]{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--text);font-size:13px}
+.range-values{display:flex;justify-content:space-between;font-size:11px;color:var(--text-tertiary);margin-top:4px}
+.suggested-price{font-size:10px;color:var(--cyan);margin-top:4px}
+.btn-secondary{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;color:var(--text-secondary);font-size:11px;cursor:pointer;margin-top:8px}
+.btn-secondary:hover{background:var(--blue-bg);border-color:var(--blue);color:var(--blue)}
+
+/* MODAL */
+.modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:2004;display:flex;align-items:center;justify-content:center}
+.modal-content{background:var(--surface);border-radius:20px;padding:24px;width:400px;max-width:90%;border:1px solid var(--border)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.modal-title{font-size:18px;font-weight:600}
+.modal-close{background:transparent;border:none;color:var(--text-tertiary);font-size:20px;cursor:pointer}
+.modal-close:hover{color:var(--red)}
+
+/* MARKETING */
+.marketing-campaign{background:var(--card);border-radius:12px;padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.campaign-name{font-weight:500}
+.campaign-desc{font-size:10px;color:var(--text-tertiary);margin-top:2px}
+.campaign-cost{color:var(--green);font-weight:500}
+.campaign-duration{font-size:10px;color:var(--cyan)}
+.campaign-btn{background:var(--blue);border:none;border-radius:8px;padding:6px 12px;color:white;font-size:11px;cursor:pointer}
+.campaign-btn:hover{opacity:0.9}
+.campaign-btn.disabled{opacity:0.5;cursor:not-allowed}
+.active-campaign{background:var(--card);border-radius:12px;padding:10px;margin-bottom:8px;border-left:3px solid var(--green)}
+.active-campaign-name{font-weight:500;font-size:12px}
+.active-campaign-days{font-size:10px;color:var(--amber)}
+
+/* SAVE SLOTS */
+.save-slots{display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap;justify-content:center}
+.save-slot{flex:1;min-width:140px;background:var(--card);border-radius:16px;padding:20px;text-align:center;cursor:pointer;border:1px solid var(--border);transition:all 0.2s}
+.save-slot:hover{border-color:var(--blue);transform:translateY(-2px)}
+.save-slot.active{border-color:var(--green);background:var(--green-bg)}
+.save-slot-name{font-weight:600;font-size:14px;margin-bottom:8px}
+.save-slot-date{font-size:10px;color:var(--text-tertiary)}
+.save-slot-empty{color:var(--text-tertiary);font-size:12px}
+.save-actions{display:flex;gap:12px;margin-top:16px}
+.save-actions button{flex:1}
+
+/* TUTORIAL */
+#tutorial-panel{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);z-index:2002;display:none;align-items:center;justify-content:center}
+.tutorial-card{background:var(--surface);border-radius:24px;padding:32px;width:500px;max-height:80vh;overflow-y:auto;border:1px solid var(--border)}
+.tutorial-step{background:var(--card);border-radius:12px;padding:16px;margin-bottom:16px}
+.tutorial-step h4{margin-bottom:8px;color:var(--blue)}
+.tutorial-step p{font-size:12px;color:var(--text-secondary);line-height:1.5}
+
+/* MENU FULLSCREEN - ESTILO ORIGINAL RESTAURADO */
+#fullscreen-menu{position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(135deg,#0a0a0f 0%,#1a1a2e 100%);z-index:2000;display:flex;align-items:center;justify-content:center}
+.menu-box{text-align:center;max-width:500px;width:90%;position:relative}
+.menu-logo{font-size:64px;margin-bottom:16px}
+.menu-title{font-size:48px;font-weight:800;background:linear-gradient(135deg,#378ADD,#A371F7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:12px}
+.menu-sub{font-size:16px;color:var(--text-secondary);margin-bottom:48px}
+.menu-buttons{display:flex;flex-direction:column;gap:16px}
+.menu-btn{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;font-size:20px;font-weight:600;color:var(--text);cursor:pointer;transition:all 0.3s}
+.menu-btn:hover{background:var(--blue);border-color:var(--blue);transform:scale(1.02)}
+.menu-small-btn{background:transparent;border:1px solid var(--border);border-radius:12px;padding:12px;font-size:16px;color:var(--text-secondary);cursor:pointer;margin-top:24px;width:100%}
+.menu-small-btn:hover{background:var(--card);color:var(--text)}
+.menu-version{position:absolute;bottom:-50px;left:0;right:0;font-size:12px;color:var(--text-tertiary);font-family:monospace;text-align:center}
+
+/* NEW GAME FORM */
+#newgame-form{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);z-index:2003;display:flex;align-items:center;justify-content:center}
+.form-card{background:var(--surface);border-radius:24px;padding:32px;width:450px;border:1px solid var(--border)}
+.form-title{font-size:24px;font-weight:700;margin-bottom:24px;text-align:center}
+.form-field{margin-bottom:20px}
+.form-field label{display:block;font-size:12px;color:var(--text-secondary);margin-bottom:8px}
+.form-field input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--text);font-size:14px}
+.logo-preview{width:80px;height:80px;border-radius:12px;background:var(--card);border:1px solid var(--border);margin:10px auto;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.preset-logos{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.preset-logo{width:40px;height:40px;border-radius:8px;cursor:pointer;border:2px solid transparent;background-size:cover;background-position:center}
+.preset-logo:hover{border-color:var(--blue)}
+.budget-value{text-align:center;font-size:18px;font-weight:700;color:var(--green);margin-top:8px}
+.form-actions{display:flex;gap:12px;margin-top:24px}
+.form-actions button{flex:1}
+.upload-btn{background:var(--blue-bg);border:1px solid var(--blue);border-radius:10px;padding:8px;color:var(--blue);font-size:12px;cursor:pointer;width:100%;margin-top:8px}
+.upload-btn:hover{background:var(--blue);color:white}
+
+/* SETTINGS */
+#settings-panel{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);z-index:2002;display:none;align-items:center;justify-content:center}
+.settings-card{background:var(--surface);border-radius:24px;padding:32px;width:400px;border:1px solid var(--border)}
+.settings-title{font-size:24px;font-weight:700;margin-bottom:24px;text-align:center}
+.lang-options{display:flex;gap:12px;margin-top:8px}
+.lang-option{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 20px;cursor:pointer}
+.lang-option.active{background:var(--blue);border-color:var(--blue)}
+
+/* SAVE/LOAD MENU */
+#saveload-menu{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);z-index:2003;display:flex;align-items:center;justify-content:center}
+
+#notifications{position:fixed;bottom:20px;right:20px;z-index:100;display:flex;flex-direction:column;gap:8px}
+.notification{background:var(--surface);border-left:3px solid var(--blue);border-radius:10px;padding:10px 16px;font-size:12px;animation:slideIn 0.2s}
+@keyframes slideIn{from{opacity:0;transform:translateX(50px)}to{opacity:1;transform:translateX(0)}}
+
+/* BTN PRIMARY */
+.btn-primary{background:var(--blue);border:1px solid var(--blue);border-radius:10px;padding:10px 18px;color:white;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;width:100%}
+.btn-primary:hover{opacity:0.85;transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(0)}
+
+/* DESIGN PANELS */
+.design-panel{display:none}
+.design-panel:first-of-type,.design-panel[style*="block"]{display:block}
+
+/* TECH TABS */
+.tech-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tech-tab-btn{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:12px;cursor:pointer;color:var(--text-secondary);transition:all 0.2s}
+.tech-tab-btn:hover{background:var(--blue-bg);border-color:var(--blue);color:var(--text)}
+.tech-tab-btn.active{background:var(--blue);border-color:var(--blue);color:white}
+.tech-category{display:none}
+.tech-category.active{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.tech-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tech-item.future{opacity:0.5}
+.tech-info{flex:1}
+.tech-name{font-weight:600;font-size:13px;margin-bottom:2px}
+.tech-desc{font-size:11px;color:var(--text-secondary)}
+.tech-year{font-size:11px;color:var(--amber);margin-top:2px}
+.tech-btn{background:var(--green-bg);border:1px solid var(--green);border-radius:8px;padding:5px 10px;color:var(--green);font-size:11px;cursor:pointer;white-space:nowrap}
+.tech-btn:hover{background:var(--green);color:white}
+
+/* MARKET TABS */
+.market-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.market-tab-btn{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:12px;cursor:pointer;color:var(--text-secondary);transition:all 0.2s}
+.market-tab-btn:hover{background:var(--blue-bg);border-color:var(--blue);color:var(--text)}
+.market-tab-btn.active{background:var(--blue);border-color:var(--blue);color:white}
+.market-category{display:none}
+.market-category.active{display:block}
+.competitor-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.competitor-name{font-weight:500;font-size:12px}
+.competitor-score{font-size:11px;color:var(--text-tertiary)}
+
+/* PRODUCT CARDS */
+.product-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.product-name{font-weight:600;font-size:13px}
+.product-specs{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--text-secondary);margin-top:4px}
+.badge{background:var(--blue-bg);color:var(--blue);border-radius:6px;padding:2px 8px;font-size:10px;font-weight:600}
+.badge-gpu{background:var(--purple-bg);color:var(--purple)}
+.badge-ram{background:var(--green-bg);color:var(--green)}
+.badge-ssd,.badge-hdd{background:var(--amber-bg);color:var(--amber)}
+.badge-mb{background:var(--cyan-bg);color:var(--cyan)}
+
+/* LOG */
+.log-entry{font-size:11px;color:var(--text-secondary);padding:5px 0;border-bottom:1px solid var(--border)}
+.log-entry:last-child{border-bottom:none}
+
+/* SOCK CARD */
+.sock-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+
+/* SETTINGS OPTION */
+.settings-option{margin-bottom:20px}
+.settings-label{font-size:12px;color:var(--text-secondary);margin-bottom:8px}
+
+/* METRIC FILL */
+.metric-fill{height:100%;border-radius:3px;transition:width 0.3s}
+
+/* ── FADE TRANSITIONS ── */
+.fade-panel{opacity:0;transition:opacity 0.35s ease;pointer-events:none}
+.fade-panel.visible{opacity:1;pointer-events:all}
+#fullscreen-menu,#newgame-form,#settings-panel,#tutorial-panel,#saveload-menu{transition:opacity 0.32s ease}
+
+/* ── LOADING SCREEN ── */
+#loading-screen{position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(135deg,#0a0a0f 0%,#1a1a2e 50%,#0d0d1a 100%);z-index:3000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:0;opacity:1;transition:opacity 0.6s ease}
+.loading-logo{font-size:72px;animation:floatLogo 2s ease-in-out infinite}
+@keyframes floatLogo{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.loading-title{font-size:42px;font-weight:800;background:linear-gradient(135deg,#378ADD,#A371F7,#79C0FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:12px 0 4px;letter-spacing:2px}
+.loading-sub{font-size:13px;color:var(--text-tertiary);margin-bottom:40px;font-family:monospace}
+.loading-tip-box{background:rgba(26,26,36,0.8);border:1px solid var(--border);border-radius:16px;padding:18px 28px;max-width:480px;text-align:center;min-height:58px;display:flex;align-items:center;justify-content:center;margin-bottom:36px;position:relative;overflow:hidden}
+.loading-tip-text{font-size:13px;color:var(--text-secondary);line-height:1.6;transition:opacity 0.4s ease}
+.loading-tip-text.fade-out{opacity:0}
+.loading-bar-track{width:360px;max-width:80vw;height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:10px}
+.loading-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,#378ADD,#A371F7);border-radius:3px;transition:width 0.3s linear}
+.loading-pct{font-size:11px;color:var(--text-tertiary);font-family:monospace}
+
+/* ── ERA SELECTOR ── */
+.era-selector{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.era-btn{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 6px;cursor:pointer;color:var(--text-secondary);font-size:12px;font-weight:500;text-align:center;transition:all 0.2s;display:flex;flex-direction:column;gap:3px;align-items:center}
+.era-btn:hover{border-color:var(--blue);color:var(--text)}
+.era-btn.active{background:var(--blue-bg);border-color:var(--blue);color:var(--blue)}
+.era-btn .era-year{font-size:14px;font-weight:700}
+.era-btn .era-name{font-size:9px;opacity:0.75;letter-spacing:0.5px}
+
+/* ── LOGO PRESETS GRID ── */
+.preset-logos{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px}
+.preset-logo-icon{width:100%;aspect-ratio:1;border-radius:10px;cursor:pointer;border:2px solid transparent;display:flex;align-items:center;justify-content:center;transition:all 0.2s;background:var(--card)}
+.preset-logo-icon:hover{border-color:var(--blue);transform:scale(1.08)}
+.preset-logo-icon.selected{border-color:white;box-shadow:0 0 0 3px rgba(55,138,221,0.5)}
+.preset-logo-icon svg{width:28px;height:28px}
+</style>
+</head>
+<body>
+
+<!-- GAME CONTAINER -->
+<div id="game-container" style="display:none">
+<div id="header">
+  <img id="company-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23378ADD'%3E%3Cpath d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/%3E%3C/svg%3E">
+  <span id="header-title">🔧 HARDWARE TYCOON</span>
+  <span id="company-info"></span>
+  <div class="stat">💰 <b id="stat-money">$2.5M</b></div>
+  <div class="stat">📦 <b id="stat-sales">0</b>/día</div>
+  <div class="stat">📊 <b id="stat-share">0%</b></div>
+  <div class="stat">⭐ <b id="stat-rep">50</b></div>
+  <div id="header-right">
+    <button class="btn-sm" onclick="toggleMenu()" id="menu-toggle-btn">☰ Menu</button>
+    <button class="btn-sm" onclick="togglePause()" id="pause-btn">⏸ Pause</button>
+    <button class="btn-sm on" onclick="setSpeed(1,this)">1×</button>
+    <button class="btn-sm" onclick="setSpeed(2,this)">2×</button>
+    <button class="btn-sm" onclick="setSpeed(4,this)">4×</button>
+    <span id="date-label">1 Jan 1969</span>
+  </div>
+</div>
+<div id="main-layout">
+<div id="sidebar">
+  <div class="sidebar-section" id="sidebar-company">COMPANY</div>
+  <button class="sidebar-btn active" onclick="switchTab('dashboard',this)" id="tab-dashboard-btn">📊 Dashboard</button>
+  <button class="sidebar-btn" onclick="switchTab('design',this)" id="tab-design-btn">🔧 Design</button>
+  <div class="sidebar-section" id="sidebar-business">BUSINESS</div>
+  <button class="sidebar-btn" onclick="switchTab('research',this)" id="tab-research-btn">🔬 R&D</button>
+  <button class="sidebar-btn" onclick="switchTab('marketing',this)" id="tab-marketing-btn">📢 Marketing</button>
+  <button class="sidebar-btn" onclick="switchTab('market',this)" id="tab-market-btn">📈 Market</button>
+  <button class="sidebar-btn" onclick="switchTab('products',this)" id="tab-products-btn">📦 Inventory</button>
+  <div class="version-footer" id="version-text">Hardware Tycoon v0.3.2 (Bit)</div>
+</div>
+<div id="main-area">
+
+<!-- DASHBOARD TAB -->
+<div id="tab-dashboard" class="tab active">
+  <div class="stat-grid grid-4">
+    <div class="stat-card"><div class="label" id="dash-money-label">💰 Money</div><div class="value" id="dash-money">$2.5M</div><div class="sub" id="dash-income">Income: $0</div></div>
+    <div class="stat-card"><div class="label" id="dash-sales-label">📦 Sales (today)</div><div class="value" id="dash-sales">0</div><div class="sub" id="dash-total">Total: 0</div></div>
+    <div class="stat-card"><div class="label" id="dash-share-label">📊 Market share</div><div class="value" id="dash-share">0%</div><div class="sub" id="dash-rank">Rank: —</div></div>
+    <div class="stat-card"><div class="label" id="dash-rep-label">⭐ Reputation</div><div class="value" id="dash-rep">50</div><div class="sub" id="dash-year">1969</div></div>
+  </div>
+  <div class="chart-grid">
+    <div class="chart-card"><div class="chart-title" id="chart-rep-title">📊 Reputation</div><div class="rep-bar"><div class="rep-fill" id="rep-bar-fill" style="width:50%"></div></div><div class="rep-labels"><span id="rep-bad">Bad</span><span id="rep-regular">Regular</span><span id="rep-good">Good</span><span id="rep-excellent">Excellent</span></div></div>
+    <div class="chart-card"><div class="chart-title" id="chart-top-title">🏆 Top selling product</div><div id="top-product-container"></div></div>
+  </div>
+  <div class="panel"><div class="panel-title" id="products-title">📌 Products on sale</div><div id="products-on-sale"></div></div>
+  <div class="panel"><div class="panel-title" id="dev-title">⚙️ In development</div><div id="in-development"></div></div>
+  <div class="panel"><div class="panel-title" id="log-title">📋 Event log</div><div id="log-area"></div></div>
+</div>
+
+<!-- DESIGN TAB -->
+<div id="tab-design" class="tab">
+  <div class="comp-selector">
+    <button class="comp-btn active" onclick="selectComponent('cpu',this)" id="cpu-btn">🖥️ CPU</button>
+    <button class="comp-btn locked" id="gpu-btn" onclick="if(unlocked.gpu)selectComponent('gpu',this)">🔒 GPU</button>
+    <button class="comp-btn locked" id="ram-btn" onclick="if(unlocked.ram)selectComponent('ram',this)">🔒 RAM</button>
+    <button class="comp-btn locked" id="ssd-btn" onclick="if(unlocked.ssd)selectComponent('ssd',this)">🔒 SSD</button>
+    <button class="comp-btn locked" id="hdd-btn" onclick="if(unlocked.hdd)selectComponent('hdd',this)">🔒 HDD</button>
+    <button class="comp-btn locked" id="mb-btn" onclick="if(unlocked.mb)selectComponent('mb',this)">🔌 Motherboard</button>
+  </div>
+  
+  <!-- CPU PANEL -->
+  <div id="cpu-panel" class="design-panel">
+    <div class="design-grid">
+      <div class="panel"><div class="panel-title" id="cpu-designer-title">⚙️ CPU Designer</div>
+        <div class="form-group"><label id="cpu-name-label">🏷️ Name</label><input type="text" id="cpu-name" value="MicroX-1" oninput="updateCPUDesigner()"></div>
+        <div class="form-group"><label id="cpu-arch-label">🏗️ Architecture</label><select id="cpu-arch" onchange="updateCPUDesigner()">
+          <option value="x86">x86 (CISC) - Default</option>
+          <option value="arm" disabled style="color:gray">🔒 ARM (RISC) - Research in R&D</option>
+          <option value="riscv" disabled style="color:gray">🔒 RISC-V - Research in R&D</option>
+          <option value="powerpc" disabled style="color:gray">🔒 PowerPC - Research in R&D</option>
+          <option value="mips" disabled style="color:gray">🔒 MIPS - Research in R&D</option>
+        </select></div>
+        <div class="form-group"><label id="cpu-node-label-text">🔬 Node (nm)</label><input type="range" id="cpu-node" min="10000" max="10000" value="10000" step="1" oninput="updateCPUDesigner()"><div class="range-values"><span id="cpu-node-val">10 μm</span></div></div>
+        <div class="form-group"><label id="cpu-cores-label-text">🧮 Cores</label><input type="range" id="cpu-cores" min="1" max="1" value="1" step="1" oninput="updateCPUDesigner()"><div class="range-values"><span id="cpu-cores-val">1</span></div></div>
+        <div class="form-group"><label id="cpu-clock-label-text">⚡ Clock (MHz)</label><input type="range" id="cpu-clock" min="1" max="10" value="1" step="1" oninput="updateCPUDesigner()"><div class="range-values"><span id="cpu-clock-val">1 MHz</span></div></div>
+        <div class="form-group"><label id="cpu-cache-label-text">💾 L2 Cache (KB)</label><input type="range" id="cpu-cache" min="1" max="8" value="4" step="1" oninput="updateCPUDesigner()"><div class="range-values"><span id="cpu-cache-val">4 KB</span></div></div>
+        <div class="form-group"><label id="cpu-tdp-label-text">🌡️ TDP (W)</label><input type="range" id="cpu-tdp" min="3" max="125" value="15" step="1" oninput="updateCPUDesigner()"><div class="range-values"><span id="cpu-tdp-val">15 W</span></div></div>
+        <div class="form-group"><label id="cpu-price-label-text">💰 Price ($)</label><input type="number" id="cpu-price" value="299" step="1" oninput="updateCPUDesigner()" style="width:100%"><div class="suggested-price" id="cpu-suggested-price">Suggested: $299</div></div>
+        <div class="form-group"><label id="cpu-socket-label">🔌 Socket</label>
+          <select id="cpu-socket" onchange="updateCPUDesigner()"><option value="">— Select —</option></select>
+          <button class="btn-secondary" onclick="openSocketModal()">📁 Manage Sockets</button>
+        </div>
+      </div>
+      <div class="panel"><div class="panel-title" id="cpu-metrics-title">📊 CPU Metrics</div>
+        <div class="metrics-grid" id="cpu-metrics-container">
+          <div class="metric-card-large"><div class="metric-label">⚡ Performance</div><div class="metric-value" id="cpu-performance">0</div><div class="metric-bar-container"><div class="metric-bar-fill" id="cpu-performance-bar" style="width:0%;background:var(--blue)"></div></div></div>
+          <div class="metric-card-large"><div class="metric-label">🔧 Stability</div><div class="metric-value" id="cpu-stability">0%</div><div class="metric-bar-container"><div class="metric-bar-fill" id="cpu-stability-bar" style="width:0%;background:var(--green)"></div></div></div>
+          <div class="metric-card-large"><div class="metric-label">⚡ Power Consumption</div><div class="metric-value" id="cpu-power">0 W</div><div class="metric-bar-container"><div class="metric-bar-fill" id="cpu-power-bar" style="width:0%;background:var(--amber)"></div></div></div>
+          <div class="metric-card-large"><div class="metric-label">🌡️ Max Temp</div><div class="metric-value" id="cpu-temp">0°C</div><div class="metric-bar-container"><div class="metric-bar-fill" id="cpu-temp-bar" style="width:0%;background:var(--red)"></div></div></div>
+        </div>
+        <button class="btn-primary" onclick="startDevelopment('cpu')" id="start-dev-btn">🚀 Start development</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- GPU PANEL -->
+  <div id="gpu-panel" class="design-panel" style="display:none"><div class="design-grid"><div class="panel"><div class="panel-title">🎮 GPU Designer</div><div class="form-group"><label>🏷️ Name</label><input type="text" id="gpu-name" value="Graphics-1" oninput="updateGPUMetrics()"></div><div class="form-group"><label>🔬 Node (nm)</label><input type="range" id="gpu-node" min="10000" max="10000" value="10000" step="1" oninput="updateGPUMetrics()"><div class="range-values"><span id="gpu-node-val">10 μm</span></div></div><div class="form-group"><label>🧮 Cores</label><input type="range" id="gpu-cores" min="1" max="16" value="4" step="1" oninput="updateGPUMetrics()"><div class="range-values"><span id="gpu-cores-val">4</span></div></div><div class="form-group"><label>⚡ Clock (MHz)</label><input type="range" id="gpu-clock" min="1" max="100" value="10" step="1" oninput="updateGPUMetrics()"><div class="range-values"><span id="gpu-clock-val">10 MHz</span></div></div><div class="form-group"><label>💾 VRAM (MB)</label><input type="range" id="gpu-vram" min="1" max="64" value="4" step="1" oninput="updateGPUMetrics()"><div class="range-values"><span id="gpu-vram-val">4 MB</span></div></div><div class="form-group"><label>🔢 Memory Bus (bits)</label><select id="gpu-bits" onchange="updateGPUMetrics()"><option value="32">32-bit</option><option value="64">64-bit</option><option value="128">128-bit</option><option value="256">256-bit</option><option value="384">384-bit</option><option value="512">512-bit</option></select></div><div class="form-group"><label>🔌 Interface</label><select id="gpu-interface" onchange="updateGPUMetrics()"><option value="pci">PCI</option><option value="agp">AGP</option><option value="pcie">PCIe</option></select></div><div class="form-group"><label>🌡️ TDP (W)</label><input type="range" id="gpu-tdp" min="5" max="350" value="25" step="1" oninput="updateGPUMetrics()"><div class="range-values"><span id="gpu-tdp-val">25 W</span></div></div><div class="form-group"><label>💰 Price ($)</label><input type="number" id="gpu-price" value="199" step="1" oninput="updateGPUMetrics()" style="width:100%"><div class="suggested-price" id="gpu-suggested-price">Suggested: $199</div><span id="gpu-price-val" style="display:none"></span></div></div><div class="panel"><div class="panel-title">📊 GPU Metrics</div><div class="metrics-grid" id="gpu-metrics-container"><div class="metric-card-large"><div class="metric-label">🎮 Performance</div><div class="metric-value" id="gpu-performance">0</div><div class="metric-bar-container"><div class="metric-bar-fill" id="gpu-performance-bar" style="width:0%;background:var(--purple)"></div></div></div><div class="metric-card-large"><div class="metric-label">⚡ Power</div><div class="metric-value" id="gpu-power">0 W</div><div class="metric-bar-container"><div class="metric-bar-fill" id="gpu-power-bar" style="width:0%;background:var(--amber)"></div></div></div><div class="metric-card-large"><div class="metric-label">🌡️ Max Temp</div><div class="metric-value" id="gpu-temp">0°C</div><div class="metric-bar-container"><div class="metric-bar-fill" id="gpu-temp-bar" style="width:0%;background:var(--red)"></div></div></div><div class="metric-card-large"><div class="metric-label">💰 Value</div><div class="metric-value" id="gpu-value">0%</div><div class="metric-bar-container"><div class="metric-bar-fill" id="gpu-value-bar" style="width:0%;background:var(--green)"></div></div></div></div><button class="btn-primary" onclick="startDevelopment('gpu')">🚀 Start development</button></div></div></div>
+  
+  <!-- RAM PANEL -->
+  <div id="ram-panel" class="design-panel" style="display:none"><div class="design-grid"><div class="panel"><div class="panel-title">🧠 RAM Designer</div><div class="form-group"><label>🏷️ Name</label><input type="text" id="ram-name" value="DDR-1" oninput="updateRAMMetrics()"></div><div class="form-group"><label>📦 Capacity (MB)</label><input type="range" id="ram-capacity" min="1" max="256" value="16" step="1" oninput="updateRAMMetrics()"><div class="range-values"><span id="ram-capacity-val">16 MB</span></div></div><div class="form-group"><label>⚡ Speed (MHz)</label><input type="range" id="ram-speed" min="1" max="100" value="10" step="1" oninput="updateRAMMetrics()"><div class="range-values"><span id="ram-speed-val">10 MHz</span></div></div><div class="form-group"><label>🔢 Type</label><select id="ram-type" onchange="updateRAMMetrics()"><option value="ddr">DDR</option><option value="ddr2">DDR2</option><option value="ddr3">DDR3</option><option value="ddr4">DDR4</option><option value="ddr5">DDR5</option></select></div><div class="form-group"><label>🌡️ TDP (W)</label><input type="range" id="ram-tdp" min="1" max="20" value="5" step="1" oninput="updateRAMMetrics()"><div class="range-values"><span id="ram-tdp-val">5 W</span></div></div><div class="form-group"><label>💰 Price ($)</label><input type="number" id="ram-price" value="49" step="1" oninput="updateRAMMetrics()" style="width:100%"><div class="suggested-price" id="ram-suggested-price">Suggested: $49</div><span id="ram-price-val" style="display:none"></span></div></div><div class="panel"><div class="panel-title">📊 RAM Metrics</div><div class="metrics-grid" id="ram-metrics-container"><div class="metric-card-large"><div class="metric-label">🧠 Bandwidth</div><div class="metric-value" id="ram-bandwidth">0 MB/s</div><div class="metric-bar-container"><div class="metric-bar-fill" id="ram-bandwidth-bar" style="width:0%;background:var(--green)"></div></div></div><div class="metric-card-large"><div class="metric-label">⚡ Power</div><div class="metric-value" id="ram-power">0 W</div><div class="metric-bar-container"><div class="metric-bar-fill" id="ram-power-bar" style="width:0%;background:var(--amber)"></div></div></div><div class="metric-card-large"><div class="metric-label">💾 Value</div><div class="metric-value" id="ram-value">0%</div><div class="metric-bar-container"><div class="metric-bar-fill" id="ram-value-bar" style="width:0%;background:var(--blue)"></div></div></div></div><button class="btn-primary" onclick="startDevelopment('ram')">🚀 Start development</button></div></div></div>
+  
+  <!-- SSD PANEL -->
+  <div id="ssd-panel" class="design-panel" style="display:none"><div class="design-grid"><div class="panel"><div class="panel-title">💾 SSD Designer</div><div class="form-group"><label>🏷️ Name</label><input type="text" id="ssd-name" value="Flash-1" oninput="updateSSDMetrics()"></div><div class="form-group"><label>📦 Capacity (GB)</label><input type="range" id="ssd-capacity" min="1" max="500" value="64" step="1" oninput="updateSSDMetrics()"><div class="range-values"><span id="ssd-capacity-val">64 GB</span></div></div><div class="form-group"><label>⚡ Read (MB/s)</label><input type="range" id="ssd-read" min="10" max="500" value="50" step="5" oninput="updateSSDMetrics()"><div class="range-values"><span id="ssd-read-val">50 MB/s</span></div></div><div class="form-group"><label>⚡ Write (MB/s)</label><input type="range" id="ssd-write" min="10" max="500" value="30" step="5" oninput="updateSSDMetrics()"><div class="range-values"><span id="ssd-write-val">30 MB/s</span></div></div><div class="form-group"><label>🔌 Interface</label><select id="ssd-interface" onchange="updateSSDMetrics()"><option value="sata">SATA</option><option value="pcie">PCIe</option><option value="nvme">NVMe</option></select></div><div class="form-group"><label>💰 Price ($)</label><input type="number" id="ssd-price" value="89" step="1" oninput="updateSSDMetrics()" style="width:100%"><div class="suggested-price" id="ssd-suggested-price">Suggested: $89</div><span id="ssd-price-val" style="display:none"></span></div></div><div class="panel"><div class="panel-title">📊 SSD Metrics</div><div class="metrics-grid" id="ssd-metrics-container"><div class="metric-card-large"><div class="metric-label">⚡ Speed Score</div><div class="metric-value" id="ssd-speed">0</div><div class="metric-bar-container"><div class="metric-bar-fill" id="ssd-speed-bar" style="width:0%;background:var(--cyan)"></div></div></div><div class="metric-card-large"><div class="metric-label">💾 Value</div><div class="metric-value" id="ssd-value">0%</div><div class="metric-bar-container"><div class="metric-bar-fill" id="ssd-value-bar" style="width:0%;background:var(--green)"></div></div></div></div><button class="btn-primary" onclick="startDevelopment('ssd')">🚀 Start development</button></div></div></div>
+  
+  <!-- HDD PANEL -->
+  <div id="hdd-panel" class="design-panel" style="display:none"><div class="design-grid"><div class="panel"><div class="panel-title">💿 HDD Designer</div><div class="form-group"><label>🏷️ Name</label><input type="text" id="hdd-name" value="SpinPoint-1" oninput="updateHDDMetrics()"></div><div class="form-group"><label>📦 Capacity (GB)</label><input type="range" id="hdd-capacity" min="1" max="200" value="10" step="1" oninput="updateHDDMetrics()"><div class="range-values"><span id="hdd-capacity-val">10 GB</span></div></div><div class="form-group"><label>🔄 RPM</label><select id="hdd-rpm" onchange="updateHDDMetrics()"><option value="5400">5400 RPM</option><option value="7200">7200 RPM</option><option value="10000">10000 RPM</option><option value="15000">15000 RPM</option></select></div><div class="form-group"><label>💾 Cache (MB)</label><input type="range" id="hdd-cache" min="1" max="256" value="8" step="1" oninput="updateHDDMetrics()"><div class="range-values"><span id="hdd-cache-val">8 MB</span></div></div><div class="form-group"><label>🔌 Interface</label><select id="hdd-interface" onchange="updateHDDMetrics()"><option value="ide">IDE</option><option value="sata">SATA</option></select></div><div class="form-group"><label>💰 Price ($)</label><input type="number" id="hdd-price" value="59" step="1" oninput="updateHDDMetrics()" style="width:100%"><div class="suggested-price" id="hdd-suggested-price">Suggested: $59</div><span id="hdd-price-val" style="display:none"></span></div></div><div class="panel"><div class="panel-title">📊 HDD Metrics</div><div class="metrics-grid" id="hdd-metrics-container"><div class="metric-card-large"><div class="metric-label">💿 Performance</div><div class="metric-value" id="hdd-perf">0</div><div class="metric-bar-container"><div class="metric-bar-fill" id="hdd-perf-bar" style="width:0%;background:var(--amber)"></div></div></div><div class="metric-card-large"><div class="metric-label">💾 Value</div><div class="metric-value" id="hdd-value">0%</div><div class="metric-bar-container"><div class="metric-bar-fill" id="hdd-value-bar" style="width:0%;background:var(--green)"></div></div></div></div><button class="btn-primary" onclick="startDevelopment('hdd')">🚀 Start development</button></div></div></div>
+  
+  <!-- MOTHERBOARD PANEL -->
+  <div id="mb-panel" class="design-panel" style="display:none"><div class="design-grid"><div class="panel"><div class="panel-title">🔌 Motherboard Designer</div><div class="form-group"><label>🏷️ Name</label><input type="text" id="mb-name" value="MainBoard-1" oninput="updateMBMetrics()"></div><div class="form-group"><label>🔌 CPU Socket</label><select id="mb-socket" onchange="updateMBMetrics()"><option value="">— Select —</option></select></div><div class="form-group"><label>🧠 RAM Slots</label><input type="range" id="mb-ram-slots" min="1" max="8" value="2" step="1" oninput="updateMBMetrics()"><div class="range-values"><span id="mb-ram-slots-val">2</span></div></div><div class="form-group"><label>🔧 PCIe Slots</label><input type="range" id="mb-pcie-slots" min="1" max="4" value="1" step="1" oninput="updateMBMetrics()"><div class="range-values"><span id="mb-pcie-slots-val">1</span></div></div><div class="form-group"><label>💾 SATA Ports</label><input type="range" id="mb-sata-ports" min="1" max="8" value="2" step="1" oninput="updateMBMetrics()"><div class="range-values"><span id="mb-sata-ports-val">2</span></div></div><div class="form-group"><label>🌡️ TDP (W)</label><input type="range" id="mb-tdp" min="10" max="100" value="25" step="1" oninput="updateMBMetrics()"><div class="range-values"><span id="mb-tdp-val">25 W</span></div></div><div class="form-group"><label>💰 Price ($)</label><input type="number" id="mb-price" value="99" step="1" oninput="updateMBMetrics()" style="width:100%"><div class="suggested-price" id="mb-suggested-price">Suggested: $99</div><span id="mb-price-val" style="display:none"></span></div></div><div class="panel"><div class="panel-title">📊 Motherboard Metrics</div><div class="metrics-grid" id="mb-metrics-container"><div class="metric-card-large"><div class="metric-label">🔌 Expansion</div><div class="metric-value" id="mb-expansion">0</div><div class="metric-bar-container"><div class="metric-bar-fill" id="mb-expansion-bar" style="width:0%;background:var(--purple)"></div></div></div><div class="metric-card-large"><div class="metric-label">💾 Value</div><div class="metric-value" id="mb-value">0%</div><div class="metric-bar-container"><div class="metric-bar-fill" id="mb-value-bar" style="width:0%;background:var(--green)"></div></div></div></div><button class="btn-primary" onclick="startDevelopment('mb')">🚀 Start development</button></div></div></div>
+</div>
+
+<!-- SOCKET MODAL -->
+<div id="socket-modal" class="modal" style="display:none">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span class="modal-title">🔌 Manage Sockets</span>
+      <button class="modal-close" onclick="closeSocketModal()">✖</button>
+    </div>
+    <div id="socket-list-modal"></div>
+    <div class="form-group" style="margin-top:16px">
+      <label>New Socket Name</label>
+      <input type="text" id="modal-socket-name" value="Socket-A">
+    </div>
+    <div class="form-group">
+      <label>Pins</label>
+      <select id="modal-socket-pins">
+        <option value="40">40 pins</option>
+        <option value="64">64 pins</option>
+        <option value="168">168 pins</option>
+        <option value="296">296 pins (LGA)</option>
+        <option value="418">418 pins (LGA)</option>
+        <option value="1151">1151 pins (LGA)</option>
+        <option value="2066">2066 pins (LGA)</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="createSocketFromModal()" style="margin-top:8px">Design ($150K)</button>
+  </div>
+</div>
+
+<!-- MARKETING TAB -->
+<div id="tab-marketing" class="tab">
+  <div class="panel"><div class="panel-title">📢 Marketing Campaigns</div>
+    <div id="active-campaigns" style="margin-bottom:16px"></div>
+    <div id="available-campaigns"></div>
+  </div>
+</div>
+
+<!-- RESEARCH TAB -->
+<div id="tab-research" class="tab"><div class="panel"><div class="panel-title" id="research-title">🔬 R&D Center <span id="research-status"></span></div>
+<div class="tech-tabs" id="tech-tabs">
+  <button class="tech-tab-btn active" data-cat="nodes" onclick="switchTechTab('nodes')">🔬 Nodes</button>
+  <button class="tech-tab-btn" data-cat="cpu-features" onclick="switchTechTab('cpu-features')">⚙️ CPU Features</button>
+  <button class="tech-tab-btn" data-cat="arch" onclick="switchTechTab('arch')">🏗️ Architectures</button>
+  <button class="tech-tab-btn" data-cat="cache" onclick="switchTechTab('cache')">💾 Cache</button>
+  <button class="tech-tab-btn" data-cat="cores" onclick="switchTechTab('cores')">🧮 Cores</button>
+  <button class="tech-tab-btn" data-cat="unlocks" onclick="switchTechTab('unlocks')">🔓 Unlocks</button>
+</div>
+<div id="tech-nodes" class="tech-category active"></div>
+<div id="tech-cpu-features" class="tech-category"></div>
+<div id="tech-arch" class="tech-category"></div>
+<div id="tech-cache" class="tech-category"></div>
+<div id="tech-cores" class="tech-category"></div>
+<div id="tech-unlocks" class="tech-category"></div>
+</div></div>
+
+<!-- MARKET TAB -->
+<div id="tab-market" class="tab"><div class="panel"><div class="panel-title" id="market-title">📊 Market Competitors</div>
+<div class="market-tabs" id="market-tabs">
+  <button class="market-tab-btn active" data-cat="cpu" onclick="switchMarketTab('cpu')">🖥️ CPU Makers</button>
+  <button class="market-tab-btn" data-cat="gpu" onclick="switchMarketTab('gpu')">🎮 GPU Makers</button>
+  <button class="market-tab-btn" data-cat="ram" onclick="switchMarketTab('ram')">🧠 RAM Makers</button>
+  <button class="market-tab-btn" data-cat="storage" onclick="switchMarketTab('storage')">💾 Storage Makers</button>
+  <button class="market-tab-btn" data-cat="motherboard" onclick="switchMarketTab('motherboard')">🔌 Motherboard Makers</button>
+</div>
+<div id="market-cpu" class="market-category active"><div id="cpu-market-charts"></div><div id="cpu-competitors-list"></div></div>
+<div id="market-gpu" class="market-category"><div id="gpu-market-charts"></div><div id="gpu-competitors-list"></div></div>
+<div id="market-ram" class="market-category"><div id="ram-market-charts"></div><div id="ram-competitors-list"></div></div>
+<div id="market-storage" class="market-category"><div id="storage-market-charts"></div><div id="storage-competitors-list"></div></div>
+<div id="market-motherboard" class="market-category"><div id="mb-market-charts"></div><div id="mb-competitors-list"></div></div>
+</div></div>
+
+<!-- PRODUCTS TAB -->
+<div id="tab-products" class="tab"><div class="panel"><div class="panel-title" id="products-history-title">📦 Product history</div><div id="products-history"></div></div></div>
+
+</div></div></div>
+
+<!-- MENU PRINCIPAL -->
+<div id="fullscreen-menu">
+<div class="menu-box">
+<div class="menu-logo">🔧</div>
+<div class="menu-title">HARDWARE TYCOON</div>
+<div class="menu-sub" id="menu-subtitle">Build your semiconductor empire</div>
+<div class="menu-buttons">
+<button class="menu-btn" onclick="showNewGame()" id="menu-newgame">🆕 NEW GAME</button>
+<button class="menu-btn" onclick="showSaveLoadMenu()" id="menu-saveload">💾 SAVE / LOAD</button>
+<button class="menu-btn" onclick="showSettings()" id="menu-settings">⚙️ SETTINGS</button>
+<button class="menu-btn" onclick="showTutorial()" id="menu-tutorial">📖 TUTORIAL</button>
+</div>
+<button class="menu-small-btn" onclick="closeMenu()" id="menu-exit">✖️ EXIT</button>
+<div class="menu-version" id="menu-version-text">Hardware Tycoon v0.3.2 (Bit)</div>
+</div>
+</div>
+
+<!-- SAVE/LOAD MENU -->
+<div id="saveload-menu" style="display:none">
+<div class="form-card" style="width:500px">
+<div class="form-title">💾 SAVE / LOAD GAME</div>
+<div class="save-slots" id="save-slots"></div>
+<div class="save-actions">
+  <button class="btn-primary" onclick="exportGame()">📤 Export Game (.hwt)</button>
+  <button class="btn-primary" style="background:var(--card)" onclick="importGame()">📥 Import Game</button>
+  <input type="file" id="import-file" accept=".hwt" style="display:none">
+</div>
+<div class="save-actions" style="margin-top:12px">
+  <button class="btn-primary" style="background:var(--card)" onclick="closeSaveLoadMenu()">Close</button>
+</div>
+</div>
+</div>
+
+<!-- NEW GAME FORM -->
+<div id="newgame-form" style="display:none">
+<div class="form-card" style="max-height:92vh;overflow-y:auto;width:480px">
+<div class="form-title" id="newgame-title">🏢 NEW COMPANY</div>
+<div class="form-field"><label id="company-name-label">🏷️ Company Name</label><input type="text" id="new-company-name" value="TechCorp"></div>
+<div class="form-field"><label id="ceo-name-label">👨‍💼 CEO Name</label><input type="text" id="new-ceo-name" value="CEO"></div>
+<div class="form-field"><label id="logo-label">🎨 Logo</label>
+  <div class="logo-preview" id="logo-preview"><svg width="60" height="60" viewBox="0 0 24 24" fill="#378ADD"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+  <div class="preset-logos" id="preset-logos-grid"></div>
+  <button class="upload-btn" onclick="document.getElementById('logo-upload').click()">📁 Subir imagen (PNG/JPG)</button>
+  <input type="file" id="logo-upload" accept="image/jpeg,image/png" style="display:none">
+</div>
+<div class="form-field"><label id="budget-label">💰 Initial Budget</label><input type="range" id="initial-budget" min="500000" max="5000000" step="100000" value="2500000" oninput="updateBudgetDisplay()"><div class="budget-value" id="budget-display">$2.5M</div></div>
+<div class="form-field"><label id="era-label">📅 Starting Era</label>
+  <div class="era-selector" id="era-selector">
+    <button class="era-btn active" onclick="setStartYear(1969,this)"><span class="era-year">1969</span><span class="era-name">CLÁSICO</span></button>
+    <button class="era-btn" onclick="setStartYear(1980,this)"><span class="era-year">1980</span><span class="era-name">ERA PC</span></button>
+    <button class="era-btn" onclick="setStartYear(1990,this)"><span class="era-year">1990</span><span class="era-name">INTERNET</span></button>
+    <button class="era-btn" onclick="setStartYear(2000,this)"><span class="era-year">2000</span><span class="era-name">Y2K</span></button>
+  </div>
+  <div id="era-desc" style="font-size:11px;color:var(--text-tertiary);margin-top:6px;text-align:center">Empiezas desde el principio con tecnología de 10 μm</div>
+</div>
+<div class="form-actions"><button class="btn-primary" onclick="startGame()" id="play-btn">🎮 PLAY</button><button class="btn-primary" style="background:var(--card);border-color:var(--border)" onclick="cancelNewGame()" id="cancel-btn">CANCEL</button></div>
+</div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings-panel" style="display:none"><div class="settings-card"><div class="settings-title" id="settings-title">⚙️ SETTINGS</div><div class="settings-option"><div class="settings-label" id="language-label">🌐 Language</div><div class="lang-options"><div class="lang-option" onclick="setLanguage('es')" id="lang-es">Español</div><div class="lang-option" onclick="setLanguage('en')" id="lang-en">English</div></div></div><button class="btn-primary" style="margin-top:20px" onclick="closeSettings()" id="settings-close">Close</button></div></div>
+
+<!-- TUTORIAL -->
+<div id="tutorial-panel" style="display:none"><div class="tutorial-card"><div class="settings-title" id="tutorial-title">📖 TUTORIAL</div><div class="tutorial-step"><h4>🎮 Welcome to Hardware Tycoon</h4><p>Build your tech empire from 1969 onwards. Design components, research technologies and compete with real companies.</p></div><div class="tutorial-step"><h4>🖥️ 1. Sockets</h4><p>Click "Manage Sockets" inside the CPU Designer to create compatible sockets.</p></div><div class="tutorial-step"><h4>🔧 2. Design CPU</h4><p>Adjust cores, clock, cache, TDP and price. Each parameter affects performance, stability, power consumption and temperature.</p></div><div class="tutorial-step"><h4>🔬 3. R&D</h4><p>Research nodes (6μm→5nm), architectures (ARM, RISC-V, PowerPC, MIPS), and unlock GPU, RAM, SSD, HDD, Motherboard.</p></div><div class="tutorial-step"><h4>📢 4. Marketing</h4><p>Launch marketing campaigns to boost reputation and sales. Different campaigns become available as time progresses.</p></div><div class="tutorial-step"><h4>📈 5. Market</h4><p>Your products compete with real companies like Intel, AMD, NVIDIA, Samsung, etc.</p></div><div class="tutorial-step"><h4>💾 6. Save/Load</h4><p>Use the menu to save your game in 3 slots or export your save as a .hwt file to keep it forever.</p></div><button class="btn-primary" onclick="closeTutorial()" id="tutorial-gotit">Got it</button></div></div>
+
+<!-- LOADING SCREEN -->
+<div id="loading-screen">
+  <div class="loading-logo">🔧</div>
+  <div class="loading-title">HARDWARE TYCOON</div>
+  <div class="loading-sub" id="loading-sub-text">v0.3.2 — Iniciando sistemas...</div>
+  <div class="loading-tip-box"><div class="loading-tip-text" id="loading-tip">💡 Cargando...</div></div>
+  <div class="loading-bar-track"><div class="loading-bar-fill" id="loading-bar"></div></div>
+  <div class="loading-pct" id="loading-pct">0%</div>
+</div>
+
+<div id="notifications"></div>
+
+<script>
+// ==================== TEXTS FOR TRANSLATION ====================
+const translations = {
+  es: {
+    menu_subtitle: "Construye tu imperio de semiconductores", menu_newgame: "🆕 NUEVA PARTIDA", menu_saveload: "💾 GUARDAR/CARGAR", menu_settings: "⚙️ CONFIGURACIÓN", menu_tutorial: "📖 TUTORIAL", menu_exit: "✖️ SALIR",
+    newgame_title: "🏢 NUEVA EMPRESA", company_name_label: "🏷️ Nombre de la Empresa", ceo_name_label: "👨‍💼 Nombre del CEO", logo_label: "🎨 Logo", budget_label: "💰 Presupuesto Inicial", play_btn: "🎮 JUGAR", cancel_btn: "CANCELAR",
+    era_label: "📅 Era de Inicio",
+    era_desc_1969: "Empiezas desde el principio con tecnología de 10 μm",
+    era_desc_1980: "Era PC. Nodos hasta 3 μm ya investigados.",
+    era_desc_1990: "Era Internet. Nodos hasta 500 nm + CPU features desbloqueadas.",
+    era_desc_2000: "Era Y2K. Tecnología avanzada hasta 180 nm. Todo desbloqueado.",
+    sidebar_company: "EMPRESA", sidebar_business: "NEGOCIOS", tab_dashboard: "📊 Dashboard", tab_design: "🔧 Diseñar", tab_research: "🔬 I+D", tab_marketing: "📢 Marketing", tab_market: "📈 Mercado", tab_products: "📦 Inventario",
+    dash_money_label: "💰 Dinero", dash_sales_label: "📦 Ventas (hoy)", dash_share_label: "📊 Cuota mercado", dash_rep_label: "⭐ Reputación", dash_income: "Ingresos", dash_total: "Total", dash_rank: "Rango", chart_rep_title: "📊 Reputación", chart_top_title: "🏆 Producto más vendido",
+    rep_bad: "Mala", rep_regular: "Regular", rep_good: "Buena", rep_excellent: "Excelente", products_title: "📌 Productos en venta", dev_title: "⚙️ En desarrollo", log_title: "📋 Registro",
+    cpu_designer_title: "⚙️ Diseñador de CPU", cpu_name_label: "🏷️ Nombre", cpu_arch_label: "🏗️ Arquitectura", cpu_node_label: "🔬 Nodo (nm)", cpu_cores_label: "🧮 Núcleos", cpu_clock_label: "⚡ Clock (MHz)", cpu_cache_label: "💾 Caché L2 (KB)", cpu_tdp_label: "🌡️ TDP (W)", cpu_price_label: "💰 Precio ($)", cpu_socket_label: "🔌 Socket", cpu_metrics_title: "📊 Métricas CPU", start_dev_btn: "🚀 Iniciar desarrollo",
+    research_title: "🔬 Centro de I+D", research_status: "Sin investigación activa", market_title: "📊 Competidores del Mercado",
+    products_history_title: "📦 Historial de productos",
+    settings_title: "⚙️ CONFIGURACIÓN", language_label: "🌐 Idioma", settings_close: "Cerrar", tutorial_title: "📖 TUTORIAL", tutorial_gotit: "Entendido",
+    no_funds: "Sin fondos", no_socket: "Selecciona un socket", dev_started: "en desarrollo", dev_launched: "lanzado", socket_created: "Socket creado", game_saved: "Partida guardada", game_loaded: "Partida cargada",
+    comp_cpu: "🖥️ CPU", comp_gpu: "🎮 GPU", comp_ram: "🧠 RAM", comp_ssd: "💾 SSD", comp_hdd: "💿 HDD", comp_mb: "🔌 Motherboard", available_in: "Disponible en"
+  },
+  en: {
+    menu_subtitle: "Build your semiconductor empire", menu_newgame: "🆕 NEW GAME", menu_saveload: "💾 SAVE/LOAD", menu_settings: "⚙️ SETTINGS", menu_tutorial: "📖 TUTORIAL", menu_exit: "✖️ EXIT",
+    newgame_title: "🏢 NEW COMPANY", company_name_label: "🏷️ Company Name", ceo_name_label: "👨‍💼 CEO Name", logo_label: "🎨 Logo", budget_label: "💰 Initial Budget", play_btn: "🎮 PLAY", cancel_btn: "CANCEL",
+    era_label: "📅 Starting Era",
+    era_desc_1969: "Start from scratch with 10 μm technology.",
+    era_desc_1980: "PC Era. Nodes up to 3 μm already researched.",
+    era_desc_1990: "Internet Age. Nodes to 500 nm + CPU features unlocked.",
+    era_desc_2000: "Y2K Era. Advanced tech up to 180 nm. Everything unlocked.",
+    sidebar_company: "COMPANY", sidebar_business: "BUSINESS", tab_dashboard: "📊 Dashboard", tab_design: "🔧 Design", tab_research: "🔬 R&D", tab_marketing: "📢 Marketing", tab_market: "📈 Market", tab_products: "📦 Inventory",
+    dash_money_label: "💰 Money", dash_sales_label: "📦 Sales (today)", dash_share_label: "📊 Market share", dash_rep_label: "⭐ Reputation", dash_income: "Income", dash_total: "Total", dash_rank: "Rank", chart_rep_title: "📊 Reputation", chart_top_title: "🏆 Top selling product",
+    rep_bad: "Bad", rep_regular: "Regular", rep_good: "Good", rep_excellent: "Excellent", products_title: "📌 Products on sale", dev_title: "⚙️ In development", log_title: "📋 Event log",
+    cpu_designer_title: "⚙️ CPU Designer", cpu_name_label: "🏷️ Name", cpu_arch_label: "🏗️ Architecture", cpu_node_label: "🔬 Node (nm)", cpu_cores_label: "🧮 Cores", cpu_clock_label: "⚡ Clock (MHz)", cpu_cache_label: "💾 L2 Cache (KB)", cpu_tdp_label: "🌡️ TDP (W)", cpu_price_label: "💰 Price ($)", cpu_socket_label: "🔌 Socket", cpu_metrics_title: "📊 CPU Metrics", start_dev_btn: "🚀 Start development",
+    research_title: "🔬 R&D Center", research_status: "No active research", market_title: "📊 Market Competitors",
+    products_history_title: "📦 Product history",
+    settings_title: "⚙️ SETTINGS", language_label: "🌐 Language", settings_close: "Close", tutorial_title: "📖 TUTORIAL", tutorial_gotit: "Got it",
+    no_funds: "Insufficient funds", no_socket: "Select a socket", dev_started: "in development", dev_launched: "launched", socket_created: "Socket created", game_saved: "Game saved", game_loaded: "Game loaded",
+    comp_cpu: "🖥️ CPU", comp_gpu: "🎮 GPU", comp_ram: "🧠 RAM", comp_ssd: "💾 SSD", comp_hdd: "💿 HDD", comp_mb: "🔌 Motherboard", available_in: "Available in"
+  }
+};
+
+let currentLang = localStorage.getItem('hw_lang') || 'es';
+
+function setLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem('hw_lang', lang);
+  updateAllTexts();
+  document.querySelectorAll('.lang-option').forEach(opt => opt.classList.remove('active'));
+  if (lang === 'es') document.getElementById('lang-es').classList.add('active');
+  else document.getElementById('lang-en').classList.add('active');
+  notify(`Idioma cambiado a ${lang === 'es' ? 'Español' : 'English'}`, 'info');
+}
+
+function updateAllTexts() {
+  const t = translations[currentLang];
+  document.getElementById('menu-subtitle').textContent = t.menu_subtitle;
+  document.getElementById('menu-newgame').innerHTML = t.menu_newgame;
+  document.getElementById('menu-saveload').innerHTML = t.menu_saveload;
+  document.getElementById('menu-settings').innerHTML = t.menu_settings;
+  document.getElementById('menu-tutorial').innerHTML = t.menu_tutorial;
+  document.getElementById('menu-exit').innerHTML = t.menu_exit;
+  document.getElementById('newgame-title').textContent = t.newgame_title;
+  document.getElementById('company-name-label').textContent = t.company_name_label;
+  document.getElementById('ceo-name-label').textContent = t.ceo_name_label;
+  document.getElementById('logo-label').textContent = t.logo_label;
+  document.getElementById('budget-label').textContent = t.budget_label;
+  document.getElementById('era-label').textContent = t.era_label;
+  document.getElementById('play-btn').innerHTML = t.play_btn;
+  document.getElementById('cancel-btn').innerHTML = t.cancel_btn;
+  document.getElementById('sidebar-company').textContent = t.sidebar_company;
+  document.getElementById('sidebar-business').textContent = t.sidebar_business;
+  document.getElementById('tab-dashboard-btn').innerHTML = t.tab_dashboard;
+  document.getElementById('tab-design-btn').innerHTML = t.tab_design;
+  document.getElementById('tab-research-btn').innerHTML = t.tab_research;
+  document.getElementById('tab-marketing-btn').innerHTML = t.tab_marketing;
+  document.getElementById('tab-market-btn').innerHTML = t.tab_market;
+  document.getElementById('tab-products-btn').innerHTML = t.tab_products;
+  document.getElementById('dash-money-label').textContent = t.dash_money_label;
+  document.getElementById('dash-sales-label').textContent = t.dash_sales_label;
+  document.getElementById('dash-share-label').textContent = t.dash_share_label;
+  document.getElementById('dash-rep-label').textContent = t.dash_rep_label;
+  document.getElementById('chart-rep-title').textContent = t.chart_rep_title;
+  document.getElementById('chart-top-title').textContent = t.chart_top_title;
+  document.getElementById('rep-bad').textContent = t.rep_bad;
+  document.getElementById('rep-regular').textContent = t.rep_regular;
+  document.getElementById('rep-good').textContent = t.rep_good;
+  document.getElementById('rep-excellent').textContent = t.rep_excellent;
+  document.getElementById('products-title').textContent = t.products_title;
+  document.getElementById('dev-title').textContent = t.dev_title;
+  document.getElementById('log-title').textContent = t.log_title;
+  document.getElementById('cpu-designer-title').textContent = t.cpu_designer_title;
+  document.getElementById('cpu-name-label').textContent = t.cpu_name_label;
+  document.getElementById('cpu-arch-label').textContent = t.cpu_arch_label;
+  document.getElementById('cpu-node-label-text').textContent = t.cpu_node_label;
+  document.getElementById('cpu-cores-label-text').textContent = t.cpu_cores_label;
+  document.getElementById('cpu-clock-label-text').textContent = t.cpu_clock_label;
+  document.getElementById('cpu-cache-label-text').textContent = t.cpu_cache_label;
+  document.getElementById('cpu-tdp-label-text').textContent = t.cpu_tdp_label;
+  document.getElementById('cpu-price-label-text').textContent = t.cpu_price_label;
+  document.getElementById('cpu-socket-label').textContent = t.cpu_socket_label;
+  document.getElementById('cpu-metrics-title').textContent = t.cpu_metrics_title;
+  document.getElementById('start-dev-btn').textContent = t.start_dev_btn;
+  document.getElementById('research-title').innerHTML = t.research_title + ' <span id="research-status"></span>';
+  document.getElementById('market-title').textContent = t.market_title;
+  document.getElementById('products-history-title').textContent = t.products_history_title;
+  document.getElementById('settings-title').textContent = t.settings_title;
+  document.getElementById('language-label').textContent = t.language_label;
+  document.getElementById('settings-close').textContent = t.settings_close;
+  document.getElementById('tutorial-title').textContent = t.tutorial_title;
+  document.getElementById('tutorial-gotit').textContent = t.tutorial_gotit;
+  document.getElementById('cpu-btn').innerHTML = t.comp_cpu;
+  if (unlocked.gpu) document.getElementById('gpu-btn').innerHTML = t.comp_gpu;
+  else document.getElementById('gpu-btn').innerHTML = '🔒 ' + t.comp_gpu;
+  if (unlocked.ram) document.getElementById('ram-btn').innerHTML = t.comp_ram;
+  else document.getElementById('ram-btn').innerHTML = '🔒 ' + t.comp_ram;
+  if (unlocked.ssd) document.getElementById('ssd-btn').innerHTML = t.comp_ssd;
+  else document.getElementById('ssd-btn').innerHTML = '🔒 ' + t.comp_ssd;
+  if (unlocked.hdd) document.getElementById('hdd-btn').innerHTML = t.comp_hdd;
+  else document.getElementById('hdd-btn').innerHTML = '🔒 ' + t.comp_hdd;
+  if (unlocked.mb) document.getElementById('mb-btn').innerHTML = t.comp_mb;
+  else document.getElementById('mb-btn').innerHTML = '🔒 ' + t.comp_mb;
+}
+
+// ==================== CAMPAÑAS DE MARKETING ====================
+const MARKETING_CAMPAIGNS = [
+  {id:'print_ad',name:'Print Advertising',desc:'Ads in computer magazines',era:1970,cost:15000,duration:60,repBonus:3,salesBonus:10,descEn:'Ads in computer magazines',descEs:'Anuncios en revistas de informática'},
+  {id:'trade_show',name:'Trade Show Booth',desc:'Present at COMDEX/CeBIT',era:1975,cost:35000,duration:30,repBonus:5,salesBonus:15,descEn:'Present at COMDEX/CeBIT',descEs:'Presente en COMDEX/CeBIT'},
+  {id:'oem_partner',name:'OEM Partnership',desc:'Pre-installed in PCs',era:1982,cost:75000,duration:90,repBonus:8,salesBonus:25,descEn:'Pre-installed in PCs',descEs:'Preinstalado en PCs'},
+  {id:'tv_commercial',name:'TV Commercial',desc:'Primetime advertising',era:1985,cost:120000,duration:45,repBonus:10,salesBonus:20,descEn:'Primetime advertising',descEs:'Publicidad en horario estelar'},
+  {id:'internet_ad',name:'Internet Banner Ads',desc:'Early web advertising',era:1995,cost:25000,duration:60,repBonus:4,salesBonus:12,descEn:'Early web advertising',descEs:'Publicidad web temprana'},
+  {id:'social_media',name:'Social Media Campaign',desc:'Viral marketing',era:2005,cost:50000,duration:90,repBonus:7,salesBonus:18,descEn:'Viral marketing',descEs:'Marketing viral'},
+  {id:'influencer',name:'Tech Influencers',desc:'YouTube/Twitch reviews',era:2010,cost:80000,duration:120,repBonus:12,salesBonus:22,descEn:'YouTube/Twitch reviews',descEs:'Reviews de YouTube/Twitch'},
+  {id:'global_launch',name:'Global Launch Event',desc:'Worldwide product reveal',era:2015,cost:200000,duration:180,repBonus:15,salesBonus:30,descEn:'Worldwide product reveal',descEs:'Revelación mundial del producto'},
+];
+
+let activeCampaigns = [];
+
+// ==================== TECNOLOGÍAS ====================
+const TECHNOLOGIES = [
+  {id:'n6u',name:'6 μm',year:1971,cost:200,turns:3,desc:'Smaller transistors',cat:'nodes',req:[],nm:6000},
+  {id:'n3u',name:'3 μm',year:1974,cost:400,turns:4,desc:'Higher density',cat:'nodes',req:['n6u'],nm:3000},
+  {id:'n1u',name:'1 μm',year:1979,cost:700,turns:5,desc:'Personal computer era',cat:'nodes',req:['n3u'],nm:1000},
+  {id:'n800',name:'800 nm',year:1982,cost:900,turns:5,desc:'+15% efficiency',cat:'nodes',req:['n1u'],nm:800},
+  {id:'n500',name:'500 nm',year:1985,cost:1200,turns:6,desc:'Fast processors',cat:'nodes',req:['n800'],nm:500},
+  {id:'n350',name:'350 nm',year:1993,cost:1800,turns:7,desc:'Pentium era',cat:'nodes',req:['n500'],nm:350},
+  {id:'n250',name:'250 nm',year:1995,cost:2500,turns:7,desc:'+30% speed',cat:'nodes',req:['n350'],nm:250},
+  {id:'n180',name:'180 nm',year:1999,cost:3500,turns:8,desc:'First GHz',cat:'nodes',req:['n250'],nm:180},
+  {id:'n130',name:'130 nm',year:2001,cost:5000,turns:8,desc:'High integration',cat:'nodes',req:['n180'],nm:130},
+  {id:'n90',name:'90 nm',year:2004,cost:7000,turns:9,desc:'Dual-core',cat:'nodes',req:['n130'],nm:90},
+  {id:'n65',name:'65 nm',year:2006,cost:9000,turns:9,desc:'+20% performance',cat:'nodes',req:['n90'],nm:65},
+  {id:'n45',name:'45 nm',year:2008,cost:12000,turns:10,desc:'High-K metal',cat:'nodes',req:['n65'],nm:45},
+  {id:'n32',name:'32 nm',year:2010,cost:15000,turns:10,desc:'+25% efficiency',cat:'nodes',req:['n45'],nm:32},
+  {id:'n22',name:'22 nm',year:2012,cost:20000,turns:11,desc:'FinFET',cat:'nodes',req:['n32'],nm:22},
+  {id:'n14',name:'14 nm',year:2014,cost:28000,turns:11,desc:'+20% performance',cat:'nodes',req:['n22'],nm:14},
+  {id:'n10',name:'10 nm',year:2017,cost:40000,turns:12,desc:'Ultra-density',cat:'nodes',req:['n14'],nm:10},
+  {id:'n7',name:'7 nm',year:2018,cost:60000,turns:13,desc:'EUV lithography',cat:'nodes',req:['n10'],nm:7},
+  {id:'n5',name:'5 nm',year:2020,cost:90000,turns:14,desc:'Extreme UV',cat:'nodes',req:['n7'],nm:5},
+  {id:'ooo',name:'Out-of-Order',year:1982,cost:400,turns:4,desc:'+20% IPC',cat:'cpu-features',req:[]},
+  {id:'bpr',name:'Branch Predictor',year:1986,cost:350,turns:4,desc:'+15% IPC',cat:'cpu-features',req:[]},
+  {id:'scl',name:'Superscalar',year:1989,cost:700,turns:5,desc:'+25% IPC',cat:'cpu-features',req:['ooo']},
+  {id:'pip',name:'Deep Pipeline',year:1993,cost:600,turns:5,desc:'+20% clock',cat:'cpu-features',req:['bpr']},
+  {id:'mmx',name:'MMX',year:1996,cost:900,turns:6,desc:'SIMD multimedia',cat:'cpu-features',req:['scl']},
+  {id:'sse',name:'SSE',year:1999,cost:1200,turns:6,desc:'+25% multimedia',cat:'cpu-features',req:['mmx']},
+  {id:'arm',name:'ARM Architecture',year:1985,cost:5000,turns:8,desc:'RISC low power (Acorn RISC Machine)',cat:'arch',req:['n500'],unlockArch:'arm'},
+  {id:'mips',name:'MIPS Architecture',year:1985,cost:4500,turns:8,desc:'RISC for workstations and consoles',cat:'arch',req:['n500'],unlockArch:'mips'},
+  {id:'powerpc',name:'PowerPC',year:1991,cost:6000,turns:9,desc:'AIM alliance architecture',cat:'arch',req:['n500','ooo'],unlockArch:'powerpc'},
+  {id:'riscv',name:'RISC-V',year:2010,cost:8000,turns:10,desc:'Open standard ISA',cat:'arch',req:['n90'],unlockArch:'riscv'},
+  {id:'cl2',name:'L2 Cache',year:1980,cost:350,turns:3,desc:'256KB L2',cat:'cache',req:[]},
+  {id:'cl3',name:'L3 Cache',year:1993,cost:800,turns:5,desc:'8MB L3',cat:'cache',req:['cl2']},
+  {id:'mc2',name:'Dual-Core',year:2001,cost:2000,turns:7,desc:'2 cores',cat:'cores',req:['n130','ooo']},
+  {id:'mc4',name:'Quad-Core',year:2005,cost:4000,turns:8,desc:'4 cores',cat:'cores',req:['mc2','n90']},
+  {id:'unlock_gpu',name:'🔓 GPU',year:1985,cost:2500,turns:6,desc:'Unlocks GPU design',cat:'unlocks',req:['n500'],unlock:'gpu'},
+  {id:'unlock_ram',name:'🔓 RAM',year:1975,cost:800,turns:4,desc:'Unlocks RAM design',cat:'unlocks',req:['n1u'],unlock:'ram'},
+  {id:'unlock_hdd',name:'🔓 HDD',year:1973,cost:1000,turns:5,desc:'Unlocks HDD design',cat:'unlocks',req:['n1u'],unlock:'hdd'},
+  {id:'unlock_ssd',name:'🔓 SSD',year:1995,cost:3500,turns:7,desc:'Unlocks SSD design',cat:'unlocks',req:['n250'],unlock:'ssd'},
+  {id:'unlock_mb',name:'🔓 Motherboard',year:1975,cost:1200,turns:5,desc:'Unlocks Motherboard design',cat:'unlocks',req:['n1u'],unlock:'mb'},
+];
+
+// ==================== COMPETIDORES ====================
+const COMPETITORS = {
+  cpu: [
+    {name:'Intel',color:'#0071C5',start:1968,base:30,growth:2.2,desc:'The x86 giant'},
+    {name:'AMD',color:'#ED1C24',start:1979,base:15,growth:2.0,desc:'Intel\'s main rival'},
+    {name:'Motorola',color:'#7F77DD',start:1968,end:2004,base:25,growth:1.2,desc:'68000 series'},
+    {name:'Zilog',color:'#639922',start:1976,end:2000,base:20,growth:1.1,desc:'Z80 processor'},
+    {name:'IBM',color:'#054ADA',start:1980,end:2005,base:22,growth:1.2,desc:'PowerPC'},
+    {name:'ARM',color:'#0091BD',start:1990,base:10,growth:2.5,desc:'Mobile RISC'},
+    {name:'Cyrix',color:'#EF9F27',start:1988,end:1999,base:12,growth:1.3,desc:'x86 competitor'},
+    {name:'NEC',color:'#003087',start:1975,end:2000,base:15,growth:1.0,desc:'Japanese electronics'},
+    {name:'VIA',color:'#E24B4A',start:1992,end:2015,base:8,growth:1.0,desc:'Low power x86'},
+    {name:'Transmeta',color:'#3B6D11',start:1995,end:2009,base:6,growth:1.2,desc:'VLIW Crusoe'}
+  ],
+  gpu: [
+    {name:'NVIDIA',color:'#76B900',start:1999,base:30,growth:2.2,desc:'Gaming GPU leader'},
+    {name:'AMD/ATI',color:'#ED1C24',start:1985,base:25,growth:2.0,desc:'Radeon graphics'},
+    {name:'Intel',color:'#0071C5',start:1998,base:20,growth:1.5,desc:'Integrated graphics'},
+    {name:'3dfx',color:'#A371F7',start:1994,end:2002,base:18,growth:1.3,desc:'Voodoo cards'},
+    {name:'Matrox',color:'#D29922',start:1976,end:2010,base:12,growth:1.0,desc:'Professional graphics'},
+    {name:'S3 Graphics',color:'#378ADD',start:1989,end:2000,base:14,growth:1.1,desc:'ViRGE series'},
+    {name:'PowerVR',color:'#79C0FF',start:1996,base:10,growth:1.2,desc:'Imagination Tech'},
+    {name:'XGI',color:'#F85149',start:2003,end:2006,base:8,growth:1.0,desc:'SiS graphics'}
+  ],
+  ram: [
+    {name:'Samsung',color:'#1258A0',start:1980,base:30,growth:2.0,desc:'Memory giant'},
+    {name:'SK Hynix',color:'#00A1E0',start:1983,base:28,growth:1.9,desc:'Korean memory'},
+    {name:'Micron',color:'#F5B700',start:1978,base:25,growth:1.8,desc:'American memory'},
+    {name:'Kingston',color:'#8B0000',start:1987,base:20,growth:1.6,desc:'Module maker'},
+    {name:'Corsair',color:'#FFD700',start:1994,base:15,growth:1.5,desc:'Performance memory'},
+    {name:'Crucial',color:'#00CED1',start:1996,base:14,growth:1.4,desc:'Consumer memory'},
+    {name:'G.Skill',color:'#FF6600',start:1989,base:12,growth:1.4,desc:'Enthusiast memory'}
+  ],
+  storage: [
+    {name:'Seagate',color:'#2E8B57',start:1979,base:30,growth:1.8,desc:'HDD leader'},
+    {name:'Western Digital',color:'#0066CC',start:1970,base:28,growth:1.7,desc:'Storage giant'},
+    {name:'Samsung',color:'#1258A0',start:1990,base:25,growth:2.0,desc:'SSD leader'},
+    {name:'Toshiba',color:'#FF0000',start:1977,base:22,growth:1.5,desc:'Japanese storage'},
+    {name:'Hitachi',color:'#00A650',start:1975,end:2010,base:20,growth:1.3,desc:'HGST drives'},
+    {name:'Kingston',color:'#8B0000',start:1998,base:15,growth:1.5,desc:'SSD modules'},
+    {name:'Intel',color:'#0071C5',start:2008,base:12,growth:1.4,desc:'Optane SSDs'}
+  ],
+  motherboard: [
+    {name:'ASUS',color:'#2E8B57',start:1989,base:35,growth:2.0,desc:'Motherboard leader'},
+    {name:'Gigabyte',color:'#0066CC',start:1986,base:32,growth:1.9,desc:'Gaming boards'},
+    {name:'MSI',color:'#FF0000',start:1986,base:30,growth:1.8,desc:'Gaming hardware'},
+    {name:'ASRock',color:'#8B4513',start:2002,base:25,growth:1.7,desc:'Value motherboards'},
+    {name:'Biostar',color:'#1E90FF',start:1986,base:20,growth:1.5,desc:'Budget boards'},
+    {name:'EVGA',color:'#6B8E23',start:1999,base:18,growth:1.4,desc:'Enthusiast boards'},
+    {name:'ECS',color:'#708090',start:1987,base:15,growth:1.3,desc:'OEM motherboards'}
+  ]
+};
+
+let unlockedArch = { arm: false, mips: false, powerpc: false, riscv: false };
+
+let gameState = {
+  money: 2500000, year: 1969, month: 0, day: 0, reputation: 50,
+  dailyRevenue: 0, dailySales: 0, totalSales: 0, products: [], inDevelopment: [],
+  technologies: {}, researching: null, sockets: [], competitors: { cpu: [], gpu: [], ram: [], storage: [], motherboard: [] },
+  paused: true, speed: 1, devInProgress: false, companyName: "TechCorp", ceoName: "CEO", logoColor: "#378ADD", share: 0,
+  activeCampaigns: []
+};
+TECHNOLOGIES.forEach(t => { gameState.technologies[t.id] = { done: false, progress: 0 }; });
+let unlocked = { cpu: true, gpu: false, ram: false, hdd: false, ssd: false, mb: false };
+let gameTimer = null;
+const TICK_MS = 1500;
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function formatMoney(n) { if (n >= 1e6) return '$' + (n / 1e6).toFixed(1) + 'M'; if (n >= 1e3) return '$' + (n / 1e3).toFixed(0) + 'K'; return '$' + Math.round(n); }
+function formatNumber(n) { if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M'; if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K'; return String(n); }
+function isTechDone(id) { return gameState.technologies[id]?.done || false; }
+function getCurrentNode() { const nodes = ['n5','n7','n10','n14','n22','n32','n45','n65','n90','n130','n180','n250','n350','n500','n800','n1u','n3u','n6u']; const vals = [5,7,10,14,22,32,45,65,90,130,180,250,350,500,800,1000,3000,6000]; for (let i = 0; i < nodes.length; i++) if (isTechDone(nodes[i])) return vals[i]; return 10000; }
+function getMaxCores() { if (isTechDone('mc4')) return 4; if (isTechDone('mc2')) return 2; return 1; }
+function getMaxCache() { if (isTechDone('cl3')) return 8192; if (isTechDone('cl2')) return 256; return 8; }
+function getIPC() { let m = 1; if (isTechDone('ooo')) m *= 1.2; if (isTechDone('scl')) m *= 1.25; if (isTechDone('bpr')) m *= 1.15; if (isTechDone('pip')) m *= 1.15; if (isTechDone('mmx')) m *= 1.1; if (isTechDone('sse')) m *= 1.1; return m; }
+
+function calculateSuggestedPrice(cores, clock, cache, tdp, node, arch) {
+  let basePrice = 50;
+  let corePrice = cores * 40;
+  let clockPrice = (clock / 10) * 15;
+  let cachePrice = (cache / 100) * 30;
+  let tdpPrice = tdp > 65 ? (tdp - 65) * 2 : (65 - tdp) * 1.5;
+  let nodeFactor = node <= 7 ? 2.5 : node <= 14 ? 2.0 : node <= 22 ? 1.6 : node <= 32 ? 1.3 : node <= 45 ? 1.1 : node <= 65 ? 0.9 : node <= 90 ? 0.7 : 0.5;
+  let archFactor = (arch === 'arm' || arch === 'riscv') ? 1.1 : arch === 'powerpc' ? 1.05 : arch === 'mips' ? 0.95 : 1.0;
+  let total = Math.round((basePrice + corePrice + clockPrice + cachePrice + Math.max(0, tdpPrice)) * nodeFactor * archFactor);
+  return Math.min(5000, Math.max(20, total));
+}
+
+function calculatePerformance(cores, clock, cache, node, arch) {
+  let perf = cores * (clock * getIPC()) * (1 + cache / 1000) * Math.pow(10000 / node, 0.25);
+  let archFactor = arch === 'arm' ? 0.85 : arch === 'riscv' ? 0.9 : arch === 'powerpc' ? 1.05 : arch === 'mips' ? 0.95 : 1.0;
+  perf *= archFactor;
+  return Math.round(perf);
+}
+
+function calculateStability(cores, clock, cache, tdp, node) {
+  let base = 80;
+  let corePenalty = Math.max(0, (cores - 4) * 3);
+  let clockPenalty = Math.max(0, (clock - 2000) / 100);
+  let cacheBonus = Math.min(15, cache / 100);
+  let tdpPenalty = Math.max(0, (tdp - 100) / 5);
+  let nodeBonus = node <= 14 ? 10 : node <= 32 ? 5 : 0;
+  let stability = base - corePenalty - clockPenalty - tdpPenalty + cacheBonus + nodeBonus;
+  return Math.min(100, Math.max(20, Math.round(stability)));
+}
+
+function calculatePowerConsumption(cores, clock, cache, tdp) {
+  let base = tdp;
+  let corePower = cores * 8;
+  let clockPower = (clock / 100) * 2;
+  let cachePower = (cache / 100) * 3;
+  return Math.round(base + corePower + clockPower + cachePower);
+}
+
+function calculateMaxTemperature(power, node) {
+  let baseTemp = 45;
+  let powerTemp = power / 8;
+  let nodeTemp = node <= 7 ? -15 : node <= 14 ? -10 : node <= 22 ? -5 : node <= 32 ? 0 : 5;
+  return Math.min(105, Math.round(baseTemp + powerTemp + nodeTemp));
+}
+
+function updateArchitectureOptions() {
+  let archSelect = document.getElementById('cpu-arch');
+  if (archSelect) {
+    let options = [
+      {value:'x86',label:'x86 (CISC) - Default',disabled:false},
+      {value:'arm',label:unlockedArch.arm ? 'ARM (RISC) - Available' : '🔒 ARM (RISC) - Research in R&D',disabled:!unlockedArch.arm},
+      {value:'mips',label:unlockedArch.mips ? 'MIPS (RISC) - Available' : '🔒 MIPS (RISC) - Research in R&D',disabled:!unlockedArch.mips},
+      {value:'powerpc',label:unlockedArch.powerpc ? 'PowerPC - Available' : '🔒 PowerPC - Research in R&D',disabled:!unlockedArch.powerpc},
+      {value:'riscv',label:unlockedArch.riscv ? 'RISC-V (Open) - Available' : '🔒 RISC-V (Open) - Research in R&D',disabled:!unlockedArch.riscv}
+    ];
+    let currentVal = archSelect.value;
+    archSelect.innerHTML = options.map(opt => `<option value="${opt.value}" ${opt.disabled ? 'disabled style="color:gray"' : ''}>${opt.label}</option>`).join('');
+    if (options.some(opt => opt.value === currentVal && !opt.disabled)) archSelect.value = currentVal;
+    else archSelect.value = 'x86';
+  }
+}
+
+function updateCPUDesigner() {
+  let node = getCurrentNode();
+  let maxCores = getMaxCores();
+  let maxClock = node <= 5 ? 6000 : node <= 7 ? 5500 : node <= 10 ? 5000 : node <= 14 ? 4500 : node <= 22 ? 4000 : node <= 32 ? 3500 : node <= 45 ? 3000 : node <= 65 ? 2500 : node <= 90 ? 2000 : node <= 130 ? 1500 : node <= 180 ? 1000 : node <= 250 ? 600 : node <= 350 ? 300 : node <= 500 ? 100 : node <= 800 ? 50 : node <= 1000 ? 25 : 2;
+  let maxCache = getMaxCache();
+  
+  document.getElementById('cpu-node').max = node;
+  document.getElementById('cpu-node').value = node;
+  document.getElementById('cpu-cores').max = maxCores;
+  document.getElementById('cpu-clock').max = maxClock;
+  document.getElementById('cpu-cache').max = maxCache;
+  
+  let cores = parseInt(document.getElementById('cpu-cores').value);
+  let clock = parseInt(document.getElementById('cpu-clock').value);
+  let cache = parseInt(document.getElementById('cpu-cache').value);
+  let tdp = parseInt(document.getElementById('cpu-tdp').value);
+  let arch = document.getElementById('cpu-arch').value;
+  let currentPrice = parseInt(document.getElementById('cpu-price').value);
+  
+  document.getElementById('cpu-cores-val').innerText = cores;
+  document.getElementById('cpu-clock-val').innerText = clock >= 1000 ? (clock / 1000).toFixed(1) + ' GHz' : clock + ' MHz';
+  document.getElementById('cpu-cache-val').innerText = cache >= 1024 ? (cache / 1024).toFixed(1) + ' MB' : cache + ' KB';
+  document.getElementById('cpu-tdp-val').innerText = tdp + ' W';
+  document.getElementById('cpu-node-val').innerText = node >= 1000 ? (node / 1000) + 'μm' : node + 'nm';
+  
+  let suggestedPrice = calculateSuggestedPrice(cores, clock, cache, tdp, node, arch);
+  document.getElementById('cpu-suggested-price').innerHTML = `Suggested: $${suggestedPrice}`;
+  if (currentPrice <= 0) document.getElementById('cpu-price').value = suggestedPrice;
+  
+  let performance = calculatePerformance(cores, clock, cache, node, arch);
+  let stability = calculateStability(cores, clock, cache, tdp, node);
+  let power = calculatePowerConsumption(cores, clock, cache, tdp);
+  let temperature = calculateMaxTemperature(power, node);
+  
+  document.getElementById('cpu-performance').innerText = formatNumber(performance);
+  document.getElementById('cpu-performance-bar').style.width = Math.min(100, performance / 1000 * 100) + '%';
+  document.getElementById('cpu-stability').innerText = stability + '%';
+  document.getElementById('cpu-stability-bar').style.width = stability + '%';
+  document.getElementById('cpu-power').innerText = power + ' W';
+  document.getElementById('cpu-power-bar').style.width = Math.min(100, power / 200 * 100) + '%';
+  document.getElementById('cpu-temp').innerText = temperature + '°C';
+  document.getElementById('cpu-temp-bar').style.width = Math.min(100, temperature / 100 * 100) + '%';
+  
+  let cpuSocket = document.getElementById('cpu-socket');
+  let cur = cpuSocket.value;
+  cpuSocket.innerHTML = '<option value="">— ' + (currentLang === 'es' ? 'Seleccionar' : 'Select') + ' —</option>';
+  gameState.sockets.forEach(s => { cpuSocket.appendChild(new Option(`${s.name} (${s.pins}p)`, s.id)); });
+  if (cur && gameState.sockets.find(s => s.id === cur)) cpuSocket.value = cur;
+}
+
+function updateGPUMetrics() {
+  let node = getCurrentNode();
+  let cores = parseInt(document.getElementById('gpu-cores').value);
+  let clock = parseInt(document.getElementById('gpu-clock').value);
+  let vram = parseInt(document.getElementById('gpu-vram').value);
+  let bits = parseInt(document.getElementById('gpu-bits').value);
+  let tdp = parseInt(document.getElementById('gpu-tdp').value);
+  let currentPrice = parseInt(document.getElementById('gpu-price').value);
+  
+  document.getElementById('gpu-node').value = node;
+  document.getElementById('gpu-node-val').innerText = node >= 1000 ? (node / 1000) + 'μm' : node + 'nm';
+  document.getElementById('gpu-cores-val').innerText = cores;
+  document.getElementById('gpu-clock-val').innerText = clock + ' MHz';
+  document.getElementById('gpu-vram-val').innerText = vram + ' MB';
+  document.getElementById('gpu-tdp-val').innerText = tdp + ' W';
+  
+  let performance = Math.round(cores * clock * (vram / 10) * (bits / 32) / 100);
+  let power = tdp + Math.round(cores * 3 + clock / 20);
+  let temperature = Math.min(105, 45 + Math.round(power / 6));
+  let suggestedPrice = Math.max(20, Math.round(cores * 10 + clock / 2 + vram * 5 + (bits / 32) * 50));
+  
+  document.getElementById('gpu-suggested-price').innerHTML = `Suggested: $${suggestedPrice}`;
+  if (currentPrice <= 0) document.getElementById('gpu-price').value = suggestedPrice;
+  
+  let valueRatio = Math.min(100, Math.round(performance / currentPrice * 100));
+  
+  document.getElementById('gpu-performance').innerText = formatNumber(performance);
+  document.getElementById('gpu-performance-bar').style.width = Math.min(100, performance / 1000 * 100) + '%';
+  document.getElementById('gpu-power').innerText = power + ' W';
+  document.getElementById('gpu-power-bar').style.width = Math.min(100, power / 300 * 100) + '%';
+  document.getElementById('gpu-temp').innerText = temperature + '°C';
+  document.getElementById('gpu-temp-bar').style.width = Math.min(100, temperature / 100 * 100) + '%';
+  document.getElementById('gpu-value').innerText = valueRatio + '%';
+  document.getElementById('gpu-value-bar').style.width = valueRatio + '%';
+  document.getElementById('gpu-price-val').innerText = '$' + currentPrice;
+}
+
+function updateRAMMetrics() {
+  let cap = parseInt(document.getElementById('ram-capacity').value);
+  let speed = parseInt(document.getElementById('ram-speed').value);
+  let tdp = parseInt(document.getElementById('ram-tdp').value);
+  let currentPrice = parseInt(document.getElementById('ram-price').value);
+  let ramType = document.getElementById('ram-type').value;
+  
+  document.getElementById('ram-capacity-val').innerText = cap + ' MB';
+  document.getElementById('ram-speed-val').innerText = speed + ' MHz';
+  document.getElementById('ram-tdp-val').innerText = tdp + ' W';
+  
+  let typeMultiplier = ramType === 'ddr' ? 1 : ramType === 'ddr2' ? 1.5 : ramType === 'ddr3' ? 2 : ramType === 'ddr4' ? 2.5 : 3;
+  let bandwidth = Math.round(cap * speed / 10 * typeMultiplier);
+  let suggestedPrice = Math.max(10, Math.round((cap / 2 + speed / 5) * typeMultiplier));
+  
+  document.getElementById('ram-suggested-price').innerHTML = `Suggested: $${suggestedPrice}`;
+  if (currentPrice <= 0) document.getElementById('ram-price').value = suggestedPrice;
+  
+  let valueRatio = Math.min(100, Math.round(bandwidth / currentPrice * 50));
+  
+  document.getElementById('ram-bandwidth').innerText = formatNumber(bandwidth) + ' MB/s';
+  document.getElementById('ram-bandwidth-bar').style.width = Math.min(100, bandwidth / 10000 * 100) + '%';
+  document.getElementById('ram-power').innerText = tdp + ' W';
+  document.getElementById('ram-power-bar').style.width = Math.min(100, tdp / 30 * 100) + '%';
+  document.getElementById('ram-value').innerText = valueRatio + '%';
+  document.getElementById('ram-value-bar').style.width = valueRatio + '%';
+  document.getElementById('ram-price-val').innerText = '$' + currentPrice;
+}
+
+function updateSSDMetrics() {
+  let cap = parseInt(document.getElementById('ssd-capacity').value);
+  let read = parseInt(document.getElementById('ssd-read').value);
+  let write = parseInt(document.getElementById('ssd-write').value);
+  let currentPrice = parseInt(document.getElementById('ssd-price').value);
+  
+  document.getElementById('ssd-capacity-val').innerText = cap + ' GB';
+  document.getElementById('ssd-read-val').innerText = read + ' MB/s';
+  document.getElementById('ssd-write-val').innerText = write + ' MB/s';
+  
+  let speedScore = Math.round(((read + write) / 2) * (cap / 10) / 100);
+  let suggestedPrice = Math.max(20, Math.round(cap / 5 + read / 10));
+  
+  document.getElementById('ssd-suggested-price').innerHTML = `Suggested: $${suggestedPrice}`;
+  if (currentPrice <= 0) document.getElementById('ssd-price').value = suggestedPrice;
+  
+  let valueRatio = Math.min(100, Math.round(speedScore / currentPrice * 200));
+  
+  document.getElementById('ssd-speed').innerText = formatNumber(speedScore);
+  document.getElementById('ssd-speed-bar').style.width = Math.min(100, speedScore / 5000 * 100) + '%';
+  document.getElementById('ssd-value').innerText = valueRatio + '%';
+  document.getElementById('ssd-value-bar').style.width = valueRatio + '%';
+  document.getElementById('ssd-price-val').innerText = '$' + currentPrice;
+}
+
+function updateHDDMetrics() {
+  let cap = parseInt(document.getElementById('hdd-capacity').value);
+  let rpm = parseInt(document.getElementById('hdd-rpm').value);
+  let cache = parseInt(document.getElementById('hdd-cache').value);
+  let currentPrice = parseInt(document.getElementById('hdd-price').value);
+  let interfaceType = document.getElementById('hdd-interface').value;
+  
+  document.getElementById('hdd-capacity-val').innerText = cap + ' GB';
+  document.getElementById('hdd-cache-val').innerText = cache + ' MB';
+  
+  let interfaceMultiplier = interfaceType === 'ide' ? 0.8 : 1;
+  let performance = Math.round(cap * (rpm / 5400) * (1 + cache / 100) * interfaceMultiplier);
+  let suggestedPrice = Math.max(15, Math.round(cap / 2 + (rpm / 1000)));
+  
+  document.getElementById('hdd-suggested-price').innerHTML = `Suggested: $${suggestedPrice}`;
+  if (currentPrice <= 0) document.getElementById('hdd-price').value = suggestedPrice;
+  
+  let valueRatio = Math.min(100, Math.round(performance / currentPrice * 50));
+  
+  document.getElementById('hdd-perf').innerText = formatNumber(performance);
+  document.getElementById('hdd-perf-bar').style.width = Math.min(100, performance / 5000 * 100) + '%';
+  document.getElementById('hdd-value').innerText = valueRatio + '%';
+  document.getElementById('hdd-value-bar').style.width = valueRatio + '%';
+  document.getElementById('hdd-price-val').innerText = '$' + currentPrice;
+}
+
+function updateMBMetrics() {
+  let ramSlots = parseInt(document.getElementById('mb-ram-slots').value);
+  let pcieSlots = parseInt(document.getElementById('mb-pcie-slots').value);
+  let sataPorts = parseInt(document.getElementById('mb-sata-ports').value);
+  let tdp = parseInt(document.getElementById('mb-tdp').value);
+  let currentPrice = parseInt(document.getElementById('mb-price').value);
+  
+  document.getElementById('mb-ram-slots-val').innerText = ramSlots;
+  document.getElementById('mb-pcie-slots-val').innerText = pcieSlots;
+  document.getElementById('mb-sata-ports-val').innerText = sataPorts;
+  document.getElementById('mb-tdp-val').innerText = tdp + ' W';
+  
+  let expansion = ramSlots * 10 + pcieSlots * 20 + sataPorts * 5;
+  let suggestedPrice = Math.max(30, Math.round(ramSlots * 15 + pcieSlots * 25 + sataPorts * 8));
+  
+  document.getElementById('mb-suggested-price').innerHTML = `Suggested: $${suggestedPrice}`;
+  if (currentPrice <= 0) document.getElementById('mb-price').value = suggestedPrice;
+  
+  let valueRatio = Math.min(100, Math.round(expansion / currentPrice * 100));
+  
+  document.getElementById('mb-expansion').innerText = expansion;
+  document.getElementById('mb-expansion-bar').style.width = Math.min(100, expansion / 200 * 100) + '%';
+  document.getElementById('mb-value').innerText = valueRatio + '%';
+  document.getElementById('mb-value-bar').style.width = valueRatio + '%';
+  document.getElementById('mb-price-val').innerText = '$' + currentPrice;
+  
+  let mbSocket = document.getElementById('mb-socket');
+  if (mbSocket) {
+    let cur = mbSocket.value;
+    mbSocket.innerHTML = '<option value="">— ' + (currentLang === 'es' ? 'Seleccionar' : 'Select') + ' —</option>';
+    gameState.sockets.forEach(s => { mbSocket.appendChild(new Option(`${s.name} (${s.pins}p)`, s.id)); });
+    if (cur && gameState.sockets.find(s => s.id === cur)) mbSocket.value = cur;
+  }
+}
+
+function selectComponent(type, btn) {
+  if (type !== 'cpu' && !unlocked[type]) { notify(translations[currentLang].no_socket, 'bad'); return; }
+  document.querySelectorAll('.design-panel').forEach(p => p.style.display = 'none');
+  document.getElementById(type + '-panel').style.display = 'block';
+  document.querySelectorAll('.comp-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else document.getElementById(type + '-btn').classList.add('active');
+  if (type === 'cpu') updateCPUDesigner();
+  if (type === 'gpu') updateGPUMetrics();
+  if (type === 'ram') updateRAMMetrics();
+  if (type === 'ssd') updateSSDMetrics();
+  if (type === 'hdd') updateHDDMetrics();
+  if (type === 'mb') updateMBMetrics();
+}
+
+function startDevelopment(type) {
+  if (gameState.devInProgress) { notify(translations[currentLang].no_socket, 'bad'); return; }
+  let invest = 0, product = null;
+  if (type === 'cpu') {
+    let socketId = document.getElementById('cpu-socket').value;
+    if (!socketId) { notify(translations[currentLang].no_socket, 'bad'); return; }
+    let node = getCurrentNode(), cores = parseInt(document.getElementById('cpu-cores').value), clock = parseInt(document.getElementById('cpu-clock').value);
+    let cache = parseInt(document.getElementById('cpu-cache').value), price = parseInt(document.getElementById('cpu-price').value), arch = document.getElementById('cpu-arch').value;
+    let name = document.getElementById('cpu-name').value;
+    let performance = calculatePerformance(cores, clock, cache, node, arch);
+    let cost = Math.max(20, Math.round(cores * 30 + clock / 2 + cache / 10));
+    invest = cost * 3 * 1000;
+    if (gameState.money < invest) { notify(translations[currentLang].no_funds, 'bad'); return; }
+    product = { type: 'cpu', name, cores, clock, cache, price, node, cost, arch, socketId, performance, turnsLeft: Math.max(2, Math.round(cores * 1.5 + clock / 25)), lastSales: 0, launchYear: gameState.year };
+  }
+  if (type === 'gpu') {
+    let node = getCurrentNode(), cores = parseInt(document.getElementById('gpu-cores').value), clock = parseInt(document.getElementById('gpu-clock').value);
+    let vram = parseInt(document.getElementById('gpu-vram').value), bits = parseInt(document.getElementById('gpu-bits').value), price = parseInt(document.getElementById('gpu-price').value);
+    let name = document.getElementById('gpu-name').value;
+    let performance = Math.round(cores * clock * (vram / 10) * (bits / 32) / 100);
+    let cost = Math.max(10, Math.round(cores * 5 + clock / 5 + vram * 2));
+    invest = cost * 3 * 1000;
+    if (gameState.money < invest) { notify(translations[currentLang].no_funds, 'bad'); return; }
+    product = { type: 'gpu', name, cores, clock, vram, bits, price, cost, performance, turnsLeft: Math.max(2, Math.round(cores / 2 + clock / 20)), lastSales: 0, launchYear: gameState.year };
+  }
+  if (type === 'ram') {
+    let cap = parseInt(document.getElementById('ram-capacity').value), speed = parseInt(document.getElementById('ram-speed').value), price = parseInt(document.getElementById('ram-price').value);
+    let name = document.getElementById('ram-name').value;
+    let performance = Math.round(cap * speed / 10);
+    let cost = Math.max(5, Math.round(cap / 2 + speed / 5));
+    invest = cost * 3 * 1000;
+    if (gameState.money < invest) { notify(translations[currentLang].no_funds, 'bad'); return; }
+    product = { type: 'ram', name, cap, speed, price, cost, performance, turnsLeft: Math.max(2, Math.round(cap / 10 + speed / 10)), lastSales: 0, launchYear: gameState.year };
+  }
+  if (type === 'ssd') {
+    let cap = parseInt(document.getElementById('ssd-capacity').value), read = parseInt(document.getElementById('ssd-read').value), price = parseInt(document.getElementById('ssd-price').value);
+    let name = document.getElementById('ssd-name').value;
+    let performance = Math.round(cap * read / 10);
+    let cost = Math.max(10, Math.round(cap / 10 + read / 10));
+    invest = cost * 3 * 1000;
+    if (gameState.money < invest) { notify(translations[currentLang].no_funds, 'bad'); return; }
+    product = { type: 'ssd', name, cap, read, price, cost, performance, turnsLeft: Math.max(2, Math.round(cap / 20)), lastSales: 0, launchYear: gameState.year };
+  }
+  if (type === 'hdd') {
+    let cap = parseInt(document.getElementById('hdd-capacity').value), rpm = parseInt(document.getElementById('hdd-rpm').value), price = parseInt(document.getElementById('hdd-price').value);
+    let name = document.getElementById('hdd-name').value;
+    let performance = Math.round(cap * (rpm / 5400));
+    let cost = Math.max(10, Math.round(cap / 5));
+    invest = cost * 3 * 1000;
+    if (gameState.money < invest) { notify(translations[currentLang].no_funds, 'bad'); return; }
+    product = { type: 'hdd', name, cap, rpm, price, cost, performance, turnsLeft: Math.max(2, Math.round(cap / 10)), lastSales: 0, launchYear: gameState.year };
+  }
+  if (type === 'mb') {
+    let socket = document.getElementById('mb-socket').value, ramSlots = parseInt(document.getElementById('mb-ram-slots').value);
+    let pcieSlots = parseInt(document.getElementById('mb-pcie-slots').value), price = parseInt(document.getElementById('mb-price').value);
+    let name = document.getElementById('mb-name').value;
+    if (!socket) { notify(translations[currentLang].no_socket, 'bad'); return; }
+    let performance = ramSlots * 10 + pcieSlots * 20;
+    let cost = Math.max(20, Math.round(ramSlots * 10 + pcieSlots * 15));
+    invest = cost * 3 * 1000;
+    if (gameState.money < invest) { notify(translations[currentLang].no_funds, 'bad'); return; }
+    product = { type: 'mb', name, socket, ramSlots, pcieSlots, price, cost, performance, turnsLeft: Math.max(2, Math.round(ramSlots / 2 + pcieSlots)), lastSales: 0, launchYear: gameState.year };
+  }
+  if (product) {
+    gameState.money -= invest;
+    gameState.devInProgress = true;
+    gameState.inDevelopment.push(product);
+    addLog(`🔨 ${currentLang === 'es' ? 'Desarrollo iniciado' : 'Development started'}: ${product.name}`, 'i');
+    notify(`${product.name} ${translations[currentLang].dev_started}`, 'info');
+    updateUI();
+    updateProductsDisplay();
+  }
+}
+
+// ==================== SOCKETS (MODAL) ====================
+function openSocketModal() {
+  updateSocketModalList();
+  document.getElementById('socket-modal').style.display = 'flex';
+}
+
+function closeSocketModal() {
+  document.getElementById('socket-modal').style.display = 'none';
+}
+
+function updateSocketModalList() {
+  let container = document.getElementById('socket-list-modal');
+  if (!gameState.sockets.length) {
+    container.innerHTML = '<span>' + (currentLang === 'es' ? 'No sockets. Create one.' : 'No sockets. Create one.') + '</span>';
+    return;
+  }
+  container.innerHTML = gameState.sockets.map(s => `<div class="sock-card"><div style="font-weight:500">${s.name}</div><div>${s.pins} pines</div></div>`).join('');
+}
+
+function createSocketFromModal() {
+  if (gameState.money < 150000) { notify(translations[currentLang].no_funds, 'bad'); return; }
+  let name = document.getElementById('modal-socket-name').value || 'Socket-X';
+  let pins = parseInt(document.getElementById('modal-socket-pins').value);
+  gameState.money -= 150000;
+  gameState.sockets.push({ id: 'sk' + Date.now(), name, pins });
+  addLog(`🔌 ${translations[currentLang].socket_created}: ${name}`, 'g');
+  notify(translations[currentLang].socket_created, 'good');
+  updateSocketModalList();
+  updateCPUDesigner();
+  updateUI();
+}
+
+// ==================== MARKETING ====================
+function updateMarketingDisplay() {
+  let activeContainer = document.getElementById('active-campaigns');
+  if (gameState.activeCampaigns.length === 0) {
+    activeContainer.innerHTML = '<span>' + (currentLang === 'es' ? 'No active campaigns' : 'No active campaigns') + '</span>';
+  } else {
+    activeContainer.innerHTML = gameState.activeCampaigns.map(c => {
+      let campaign = MARKETING_CAMPAIGNS.find(m => m.id === c.id);
+      let name = currentLang === 'es' ? campaign.name : campaign.name;
+      return `<div class="active-campaign"><div class="active-campaign-name">${name}</div><div class="active-campaign-days">${c.daysLeft} days remaining</div></div>`;
+    }).join('');
+  }
+  
+  let availableContainer = document.getElementById('available-campaigns');
+  let available = MARKETING_CAMPAIGNS.filter(c => gameState.year >= c.era && !gameState.activeCampaigns.some(a => a.id === c.id));
+  if (available.length === 0) {
+    availableContainer.innerHTML = '<span>' + (currentLang === 'es' ? 'No new campaigns available' : 'No new campaigns available') + '</span>';
+  } else {
+    availableContainer.innerHTML = available.map(c => {
+      let name = currentLang === 'es' ? c.name : c.name;
+      let desc = currentLang === 'es' ? c.descEs : c.descEn;
+      return `<div class="marketing-campaign">
+        <div><div class="campaign-name">${name}</div><div class="campaign-desc">${desc}</div><div class="campaign-duration">📅 ${c.duration} days</div></div>
+        <div><div class="campaign-cost">${formatMoney(c.cost)}</div><button class="campaign-btn" onclick="startCampaign('${c.id}')">Launch</button></div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function startCampaign(campaignId) {
+  let campaign = MARKETING_CAMPAIGNS.find(c => c.id === campaignId);
+  if (!campaign) return;
+  if (gameState.money < campaign.cost) { notify(translations[currentLang].no_funds, 'bad'); return; }
+  if (gameState.activeCampaigns.some(a => a.id === campaignId)) return;
+  
+  gameState.money -= campaign.cost;
+  gameState.activeCampaigns.push({
+    id: campaign.id,
+    daysLeft: campaign.duration,
+    repBonus: campaign.repBonus,
+    salesBonus: campaign.salesBonus
+  });
+  addLog(`📢 ${currentLang === 'es' ? 'Campaña iniciada' : 'Campaign launched'}: ${campaign.name}`, 'g');
+  notify(`${campaign.name} ${currentLang === 'es' ? 'lanzada' : 'launched'}!`, 'good');
+  updateMarketingDisplay();
+  updateUI();
+}
+
+function processActiveCampaigns() {
+  for (let i = 0; i < gameState.activeCampaigns.length; i++) {
+    let camp = gameState.activeCampaigns[i];
+    camp.daysLeft--;
+    if (camp.daysLeft <= 0) {
+      gameState.activeCampaigns.splice(i, 1);
+      i--;
+    }
+  }
+}
+
+function getMarketingBonus() {
+  let repBonus = 0;
+  let salesBonus = 1;
+  for (let camp of gameState.activeCampaigns) {
+    repBonus += camp.repBonus || 0;
+    salesBonus += (camp.salesBonus || 0) / 100;
+  }
+  return { repBonus, salesBonus };
+}
+
+// ==================== COMPETIDORES ====================
+function updateCompetitors() {
+  for (let category in COMPETITORS) {
+    gameState.competitors[category] = COMPETITORS[category].filter(c => {
+      if (c.end) return gameState.year >= c.start && gameState.year <= c.end;
+      return gameState.year >= c.start;
+    }).map(c => {
+      let years = Math.max(0, gameState.year - c.start);
+      let score = Math.round(c.base * Math.pow(c.growth, years / 10) * (0.6 + Math.random() * 0.8));
+      return { name: c.name, color: c.color, score: Math.max(1, score), share: 0, desc: c.desc };
+    });
+  }
+}
+
+function calculateShares() {
+  for (let category in gameState.competitors) {
+    let playerScore = gameState.products.filter(p => {
+      if (category === 'cpu' && p.type === 'cpu') return true;
+      if (category === 'gpu' && p.type === 'gpu') return true;
+      if (category === 'ram' && p.type === 'ram') return true;
+      if (category === 'storage' && (p.type === 'ssd' || p.type === 'hdd')) return true;
+      if (category === 'motherboard' && p.type === 'mb') return true;
+      return false;
+    }).reduce((a, p) => a + (p.performance || 100), 0);
+    
+    let total = playerScore + gameState.competitors[category].reduce((a, c) => a + c.score, 0);
+    gameState.competitors[category].forEach(c => { c.share = total > 0 ? Math.round(c.score / total * 100) : 0; });
+    
+    if (category === 'cpu') gameState.share = total > 0 ? Math.round(playerScore / total * 100) : 0;
+  }
+}
+
+function updateMarketDisplay() {
+  // CPU Market
+  let cpuAll = [{ name: gameState.companyName || (currentLang === 'es' ? 'Tu empresa' : 'Your company'), color: '#378ADD', share: gameState.share || 0 }, ...gameState.competitors.cpu];
+  document.getElementById('cpu-market-charts').innerHTML = cpuAll.map(e => `<div><div style="display:flex;justify-content:space-between"><span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:${e.color}"></span>${e.name}</span><span>${e.share}%</span></div><div class="rep-bar"><div class="metric-fill" style="width:${e.share}%;background:${e.color};height:6px"></div></div></div>`).join('');
+  document.getElementById('cpu-competitors-list').innerHTML = gameState.competitors.cpu.map(c => `<div class="competitor-row"><div class="competitor-name">${c.name}</div><div class="competitor-score">Score: ${formatNumber(c.score)}</div><div>${c.share}%</div></div>`).join('');
+  
+  // GPU Market
+  let gpuPlayerScore = gameState.products.filter(p => p.type === 'gpu').reduce((a, p) => a + (p.performance || 100), 0);
+  let gpuTotal = gpuPlayerScore + gameState.competitors.gpu.reduce((a, c) => a + c.score, 0);
+  let gpuShare = gpuTotal > 0 ? Math.round(gpuPlayerScore / gpuTotal * 100) : 0;
+  let gpuAll = [{ name: gameState.companyName || (currentLang === 'es' ? 'Tu empresa' : 'Your company'), color: '#378ADD', share: gpuShare }, ...gameState.competitors.gpu];
+  document.getElementById('gpu-market-charts').innerHTML = gpuAll.map(e => `<div><div style="display:flex;justify-content:space-between"><span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:${e.color}"></span>${e.name}</span><span>${e.share}%</span></div><div class="rep-bar"><div class="metric-fill" style="width:${e.share}%;background:${e.color};height:6px"></div></div></div>`).join('');
+  document.getElementById('gpu-competitors-list').innerHTML = gameState.competitors.gpu.map(c => `<div class="competitor-row"><div class="competitor-name">${c.name}</div><div class="competitor-score">Score: ${formatNumber(c.score)}</div><div>${c.share}%</div></div>`).join('');
+  
+  // RAM Market
+  let ramPlayerScore = gameState.products.filter(p => p.type === 'ram').reduce((a, p) => a + (p.performance || 100), 0);
+  let ramTotal = ramPlayerScore + gameState.competitors.ram.reduce((a, c) => a + c.score, 0);
+  let ramShare = ramTotal > 0 ? Math.round(ramPlayerScore / ramTotal * 100) : 0;
+  let ramAll = [{ name: gameState.companyName || (currentLang === 'es' ? 'Tu empresa' : 'Your company'), color: '#378ADD', share: ramShare }, ...gameState.competitors.ram];
+  document.getElementById('ram-market-charts').innerHTML = ramAll.map(e => `<div><div style="display:flex;justify-content:space-between"><span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:${e.color}"></span>${e.name}</span><span>${e.share}%</span></div><div class="rep-bar"><div class="metric-fill" style="width:${e.share}%;background:${e.color};height:6px"></div></div></div>`).join('');
+  document.getElementById('ram-competitors-list').innerHTML = gameState.competitors.ram.map(c => `<div class="competitor-row"><div class="competitor-name">${c.name}</div><div class="competitor-score">Score: ${formatNumber(c.score)}</div><div>${c.share}%</div></div>`).join('');
+  
+  // Storage Market
+  let storagePlayerScore = gameState.products.filter(p => p.type === 'ssd' || p.type === 'hdd').reduce((a, p) => a + (p.performance || 100), 0);
+  let storageTotal = storagePlayerScore + gameState.competitors.storage.reduce((a, c) => a + c.score, 0);
+  let storageShare = storageTotal > 0 ? Math.round(storagePlayerScore / storageTotal * 100) : 0;
+  let storageAll = [{ name: gameState.companyName || (currentLang === 'es' ? 'Tu empresa' : 'Your company'), color: '#378ADD', share: storageShare }, ...gameState.competitors.storage];
+  document.getElementById('storage-market-charts').innerHTML = storageAll.map(e => `<div><div style="display:flex;justify-content:space-between"><span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:${e.color}"></span>${e.name}</span><span>${e.share}%</span></div><div class="rep-bar"><div class="metric-fill" style="width:${e.share}%;background:${e.color};height:6px"></div></div></div>`).join('');
+  document.getElementById('storage-competitors-list').innerHTML = gameState.competitors.storage.map(c => `<div class="competitor-row"><div class="competitor-name">${c.name}</div><div class="competitor-score">Score: ${formatNumber(c.score)}</div><div>${c.share}%</div></div>`).join('');
+  
+  // Motherboard Market
+  let mbPlayerScore = gameState.products.filter(p => p.type === 'mb').reduce((a, p) => a + (p.performance || 100), 0);
+  let mbTotal = mbPlayerScore + gameState.competitors.motherboard.reduce((a, c) => a + c.score, 0);
+  let mbShare = mbTotal > 0 ? Math.round(mbPlayerScore / mbTotal * 100) : 0;
+  let mbAll = [{ name: gameState.companyName || (currentLang === 'es' ? 'Tu empresa' : 'Your company'), color: '#378ADD', share: mbShare }, ...gameState.competitors.motherboard];
+  document.getElementById('mb-market-charts').innerHTML = mbAll.map(e => `<div><div style="display:flex;justify-content:space-between"><span style="display:flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:${e.color}"></span>${e.name}</span><span>${e.share}%</span></div><div class="rep-bar"><div class="metric-fill" style="width:${e.share}%;background:${e.color};height:6px"></div></div></div>`).join('');
+  document.getElementById('mb-competitors-list').innerHTML = gameState.competitors.motherboard.map(c => `<div class="competitor-row"><div class="competitor-name">${c.name}</div><div class="competitor-score">Score: ${formatNumber(c.score)}</div><div>${c.share}%</div></div>`).join('');
+}
+
+// ==================== UI FUNCTIONS ====================
+function updateUI() {
+  document.getElementById('stat-money').textContent = formatMoney(gameState.money);
+  document.getElementById('stat-sales').textContent = formatNumber(gameState.dailySales);
+  document.getElementById('stat-share').textContent = (gameState.share || 0) + '%';
+  document.getElementById('stat-rep').textContent = Math.round(gameState.reputation);
+  document.getElementById('dash-money').textContent = formatMoney(gameState.money);
+  document.getElementById('dash-sales').textContent = formatNumber(gameState.dailySales);
+  document.getElementById('dash-total').innerHTML = (currentLang === 'es' ? 'Total: ' : 'Total: ') + formatNumber(gameState.totalSales);
+  document.getElementById('dash-share').textContent = (gameState.share || 0) + '%';
+  document.getElementById('dash-rep').textContent = Math.round(gameState.reputation);
+  document.getElementById('dash-year').textContent = gameState.year;
+  document.getElementById('dash-income').innerHTML = (currentLang === 'es' ? 'Ingresos: ' : 'Income: ') + formatMoney(gameState.dailyRevenue) + '/día';
+  let rank = (gameState.competitors.cpu || []).filter(c => c.share > (gameState.share || 0)).length + 1;
+  document.getElementById('dash-rank').innerHTML = (currentLang === 'es' ? 'Rango: #' : 'Rank: #') + rank;
+  document.getElementById('rep-bar-fill').style.width = gameState.reputation + '%';
+  document.getElementById('company-info').innerHTML = `| ${gameState.companyName} | ${gameState.ceoName}`;
+  document.getElementById('date-label').textContent = `${gameState.day + 1} ${MONTHS[gameState.month]} ${gameState.year}`;
+  document.getElementById('version-text').innerHTML = `Hardware Tycoon v0.3.0 (Bit)`;
+  document.getElementById('menu-version-text').innerHTML = `Hardware Tycoon v0.3.0 (Bit)`;
+}
+
+function updateProductsDisplay() {
+  let container = document.getElementById('products-on-sale');
+  if (!gameState.products.length) { container.innerHTML = '<span>' + (currentLang === 'es' ? 'Ningún producto' : 'No products') + '</span>'; return; }
+  container.innerHTML = gameState.products.slice(0, 5).map(p => `<div class="product-card"><div class="product-name">${p.name}</div><div class="product-specs"><span class="badge badge-${p.type}">${p.type.toUpperCase()}</span><span>💰 $${p.price}</span><span>📈 ${formatNumber(p.lastSales || 0)}/día</span></div></div>`).join('');
+  let top = gameState.products.length ? gameState.products.reduce((a, b) => (a.lastSales > b.lastSales ? a : b)) : null;
+  document.getElementById('top-product-container').innerHTML = top ? `<div class="top-product-item"><span class="top-product-name">${top.name}</span><span class="top-product-sales">${formatNumber(top.lastSales || 0)} uds/día</span></div>` : '<span>' + (currentLang === 'es' ? 'Sin ventas' : 'No sales') + '</span>';
+  let devContainer = document.getElementById('in-development');
+  if (!gameState.inDevelopment.length) { devContainer.innerHTML = '<span>' + (currentLang === 'es' ? 'Nada en desarrollo' : 'Nothing in development') + '</span>'; return; }
+  devContainer.innerHTML = gameState.inDevelopment.map(p => `<div class="log-entry"><span>${p.name}</span><span style="float:right">${p.turnsLeft} días</span></div>`).join('');
+}
+
+function updateProductsHistory() {
+  let container = document.getElementById('products-history');
+  if (!gameState.products.length) { container.innerHTML = '<span>' + (currentLang === 'es' ? 'No hay productos' : 'No products') + '</span>'; return; }
+  container.innerHTML = gameState.products.slice().reverse().map(p => `<div class="product-card"><div class="product-name">${p.name}</div><div class="product-specs"><span class="badge badge-${p.type}">${p.type.toUpperCase()}</span><span>📅 ${p.launchYear}</span><span>💰 $${p.price}</span><span>📦 ${formatNumber(p.totalSold || 0)} vendidos</span></div></div>`).join('');
+}
+
+// ==================== RESEARCH ====================
+function canResearch(tech) {
+  if (gameState.technologies[tech.id].done || gameState.researching) return false;
+  if (gameState.year < tech.year) return false;
+  return tech.req.every(r => gameState.technologies[r]?.done);
+}
+
+function startResearch(techId) {
+  let tech = TECHNOLOGIES.find(t => t.id === techId);
+  if (!tech || !canResearch(tech)) return;
+  let cost = tech.cost * 1000;
+  if (gameState.money < cost) { notify(translations[currentLang].no_funds, 'bad'); return; }
+  gameState.money -= cost;
+  gameState.researching = techId;
+  addLog(`🔬 ${currentLang === 'es' ? 'Investigando' : 'Researching'}: ${tech.name} (${tech.turns} ${currentLang === 'es' ? 'trimestres' : 'quarters'})`, 'i');
+  notify(`🔬 ${tech.name}`, 'info');
+  updateUI();
+  updateResearchDisplay();
+}
+
+function switchTechTab(cat) {
+  document.querySelectorAll('.tech-category').forEach(c => c.classList.remove('active'));
+  document.getElementById('tech-' + cat).classList.add('active');
+  document.querySelectorAll('.tech-tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.tech-tab-btn[data-cat="${cat}"]`).classList.add('active');
+}
+
+function switchMarketTab(cat) {
+  document.querySelectorAll('.market-category').forEach(c => c.classList.remove('active'));
+  document.getElementById('market-' + cat).classList.add('active');
+  document.querySelectorAll('.market-tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.market-tab-btn[data-cat="${cat}"]`).classList.add('active');
+}
+
+function updateResearchDisplay() {
+  const categories = ['nodes', 'cpu-features', 'arch', 'cache', 'cores', 'unlocks'];
+  categories.forEach(cat => {
+    let container = document.getElementById('tech-' + cat);
+    let items = TECHNOLOGIES.filter(t => t.cat === cat && !gameState.technologies[t.id].done);
+    container.innerHTML = items.map(t => {
+      let can = canResearch(t);
+      let isR = gameState.researching === t.id;
+      let pct = isR ? Math.round(gameState.technologies[t.id].progress / t.turns * 100) : 0;
+      let reqNames = t.req.map(r => TECHNOLOGIES.find(x => x.id === r)?.name || r).join(', ');
+      let isFuture = gameState.year < t.year;
+      let className = isFuture ? 'tech-item future' : 'tech-item';
+      let yearText = isFuture ? `<div class="tech-year">${translations[currentLang].available_in} ${t.year}</div>` : '';
+      return `<div class="${className}"><div class="tech-info"><div class="tech-name">${t.name}</div><div class="tech-desc">${t.desc}</div>${yearText}${t.req.length && !isFuture ? `<div class="tech-desc" style="color:var(--amber)">${currentLang === 'es' ? 'Requiere' : 'Requires'}: ${reqNames}</div>` : ''}${isR ? `<div class="rep-bar" style="margin-top:5px;width:100px"><div class="metric-fill" style="width:${pct}%;background:var(--green);height:4px"></div></div>` : ''}</div><div>${isFuture ? `🔒 ${t.year}` : (gameState.technologies[t.id].done ? '✅' : (isR ? `⚙ ${t.turns - gameState.technologies[t.id].progress}Q` : (can ? `<button class="tech-btn" onclick="startResearch('${t.id}')">${formatMoney(t.cost * 1000)}</button>` : '🔒')))}</div></div>`;
+    }).join('');
+  });
+  document.getElementById('research-status').innerHTML = gameState.researching ? `${currentLang === 'es' ? 'Investigando' : 'Researching'}: ${TECHNOLOGIES.find(t => t.id === gameState.researching)?.name}` : translations[currentLang].research_status;
+}
+
+// ==================== GAME LOOP ====================
+function processDay() {
+  if (gameState.day === 0 && gameState.month === 0) {
+    updateResearchDisplay();
+  }
+  
+  // Procesar desarrollo
+  gameState.inDevelopment = gameState.inDevelopment.filter(p => {
+    p.turnsLeft--;
+    if (p.turnsLeft <= 0) {
+      p.score = p.performance;
+      p.totalSold = 0;
+      gameState.products.push(p);
+      addLog(`✅ ${p.name} ${translations[currentLang].dev_launched}!`, 'g');
+      notify(`🚀 ${p.name} ${translations[currentLang].dev_launched}`, 'good');
+      gameState.devInProgress = false;
+      return false;
+    }
+    return true;
+  });
+  
+  // Procesar investigación
+  if (gameState.researching) {
+    let tech = TECHNOLOGIES.find(t => t.id === gameState.researching);
+    if (tech) {
+      gameState.technologies[tech.id].progress++;
+      if (gameState.technologies[tech.id].progress >= tech.turns * 30) {
+        gameState.technologies[tech.id].done = true;
+        gameState.researching = null;
+        addLog(`✅ ${tech.name} ${currentLang === 'es' ? 'completado' : 'completed'}!`, 'g');
+        notify(`✅ ${tech.name}`, 'good');
+        if (tech.unlock) {
+          unlocked[tech.unlock] = true;
+          updateUnlockedButtons();
+          notify(`🔓 ${currentLang === 'es' ? 'Nuevo componente desbloqueado' : 'New component unlocked'}: ${tech.unlock.toUpperCase()}!`, 'good');
+        }
+        if (tech.unlockArch) {
+          unlockedArch[tech.unlockArch] = true;
+          updateArchitectureOptions();
+          notify(`🔓 ${currentLang === 'es' ? 'Nueva arquitectura desbloqueada' : 'New architecture unlocked'}: ${tech.name}!`, 'good');
+        }
+        updateCPUDesigner();
+        updateResearchDisplay();
+      }
+    }
+  }
+  
+  // Procesar campañas de marketing
+  processActiveCampaigns();
+  let marketingBonus = getMarketingBonus();
+  let repBonus = marketingBonus.repBonus;
+  let salesBonus = marketingBonus.salesBonus;
+  
+  // Ventas
+  let revenue = 0, units = 0;
+  gameState.products.forEach(p => {
+    let category = p.type === 'cpu' ? 'cpu' : (p.type === 'gpu' ? 'gpu' : (p.type === 'ram' ? 'ram' : (p.type === 'mb' ? 'motherboard' : 'storage')));
+    let competitors = gameState.competitors[category] || [];
+    let compBest = Math.max(1, ...competitors.map(c => c.score));
+    let scoreFactor = Math.min(1.5, Math.max(0.3, p.score / compBest));
+    let priceFactor = Math.min(1.3, Math.max(0.4, (p.score / 15) / p.price));
+    let repFactor = 0.6 + ((gameState.reputation + repBonus) / 100);
+    let marketSize = 30 + Math.floor((gameState.year - 1969) * 3);
+    let demand = Math.floor(scoreFactor * priceFactor * repFactor * marketSize * salesBonus);
+    demand = Math.min(demand, 2000);
+    demand = Math.max(demand, 1);
+    p.lastSales = demand;
+    p.totalSold = (p.totalSold || 0) + demand;
+    revenue += demand * p.price;
+    units += demand;
+  });
+  
+  gameState.money += revenue;
+  gameState.dailyRevenue = revenue;
+  gameState.dailySales = units;
+  gameState.totalSales += units;
+  
+  if (units > 0) gameState.reputation = Math.min(100, gameState.reputation + Math.min(1, units / 800) + repBonus/10);
+  else if (gameState.products.length > 0) gameState.reputation = Math.max(5, gameState.reputation - 0.3);
+  
+  updateCompetitors();
+  calculateShares();
+  updateUI();
+  updateProductsDisplay();
+  updateMarketDisplay();
+  updateProductsHistory();
+  updateCPUDesigner();
+  updateMarketingDisplay();
+  updateResearchDisplay();
+}
+
+function gameTick() {
+  if (gameState.paused) return;
+  gameState.day++;
+  if (gameState.day >= 30) {
+    gameState.day = 0;
+    gameState.month++;
+    if (gameState.month >= 12) {
+      gameState.month = 0;
+      gameState.year++;
+    }
+  }
+  document.getElementById('date-label').textContent = `${gameState.day + 1} ${MONTHS[gameState.month]} ${gameState.year}`;
+  processDay();
+}
+
+function startGameTimer() {
+  if (gameTimer) clearInterval(gameTimer);
+  gameTimer = setInterval(gameTick, Math.round(TICK_MS / gameState.speed));
+}
+
+function togglePause() {
+  gameState.paused = !gameState.paused;
+  document.getElementById('pause-btn').textContent = gameState.paused ? (currentLang === 'es' ? '▶ Reanudar' : '▶ Resume') : (currentLang === 'es' ? '⏸ Pausar' : '⏸ Pause');
+}
+
+function setSpeed(speed, btn) {
+  gameState.speed = speed;
+  document.querySelectorAll('#header-right .btn-sm').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  startGameTimer();
+}
+
+function switchTab(tabName, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.add('active');
+  document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (tabName === 'design') updateCPUDesigner();
+  if (tabName === 'research') updateResearchDisplay();
+  if (tabName === 'marketing') updateMarketingDisplay();
+  if (tabName === 'market') updateMarketDisplay();
+  if (tabName === 'products') updateProductsHistory();
+}
+
+function addLog(msg, type) {
+  let logArea = document.getElementById('log-area');
+  let entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `${MONTHS[gameState.month]} ${gameState.day + 1} ${gameState.year}: ${msg}`;
+  logArea.insertBefore(entry, logArea.firstChild);
+  if (logArea.children.length > 40) logArea.removeChild(logArea.lastChild);
+}
+
+function notify(msg, type) {
+  let container = document.getElementById('notifications');
+  let notif = document.createElement('div');
+  notif.className = 'notification';
+  notif.style.borderLeftColor = type === 'good' ? '#3FB950' : type === 'bad' ? '#F85149' : '#378ADD';
+  notif.textContent = msg;
+  container.appendChild(notif);
+  setTimeout(() => notif.remove(), 3000);
+}
+
+// ==================== MENU FUNCTIONS ====================
+function showNewGame() {
+  document.getElementById('fullscreen-menu').style.display = 'none';
+  document.getElementById('newgame-form').style.display = 'flex';
+}
+
+function cancelNewGame() {
+  document.getElementById('newgame-form').style.display = 'none';
+  document.getElementById('fullscreen-menu').style.display = 'flex';
+}
+
+function updateBudgetDisplay() {
+  let val = document.getElementById('initial-budget').value;
+  document.getElementById('budget-display').innerHTML = formatMoney(parseInt(val));
+}
+
+let currentLogoData = null;
+let selectedLogoIndex = 0;
+let selectedStartYear = 1969;
+
+// ==================== LOGO PRESETS ====================
+const LOGO_PRESETS = [
+  { color:'#378ADD', bg:'#0d2a4a', path:'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5' },                          // chip/layers
+  { color:'#A371F7', bg:'#1e1030', path:'M13 2L4.5 13.5H11L10 22l8.5-11.5H12.5z' },                                           // lightning
+  { color:'#3FB950', bg:'#0d2a18', path:'M12 2L3 7v5c0 5.25 3.75 10.15 9 11.35C17.25 22.15 21 17.25 21 12V7z' },             // shield
+  { color:'#F85149', bg:'#3a0e0e', path:'M12 2.5c-.8 0-1.5.3-2 .8L4 9.3c-.5.5-.8 1.2-.8 2v5.4c0 .8.3 1.5.8 2L10 24.7c1.1 1.1 2.9 1.1 4 0l5.9-5.9c.5-.5.8-1.2.8-2V11.3c0-.8-.3-1.5-.8-2L14 3.3c-.5-.5-1.2-.8-2-.8z' }, // hex
+  { color:'#D29922', bg:'#2a1e08', path:'M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z' },            // star 5pts
+  { color:'#79C0FF', bg:'#0d2040', path:'M21 16c0 2.76-4.03 5-9 5s-9-2.24-9-5V8c0-2.76 4.03-5 9-5s9 2.24 9 5zM3 8v4c0 2.76 4.03 5 9 5s9-2.24 9-5V8c0-2.76-4.03-5-9-5S3 5.24 3 8z' }, // cylinder/DB
+  { color:'#FF6B6B', bg:'#3a1010', path:'M12 1l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z' },                                      // badge star
+  { color:'#20B2AA', bg:'#082a28', path:'M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18' }, // grid/chip
+  { color:'#FF8C00', bg:'#2a1a00', path:'M3 18l9-14 9 14H3zm9-10l-5 8h10z' },                                                  // triangle
+  { color:'#FF69B4', bg:'#2a0a18', path:'M12 21.593c-5.63-5.539-11-10.297-11-14.402C1 3.661 4.068 2 6.5 2 8.352 2 10.175 2.98 12 5c1.825-2.02 3.648-3 5.5-3C19.932 2 23 3.661 23 7.191c0 4.105-5.37 8.863-11 14.402z' }, // heart
+  { color:'#32CD32', bg:'#0a2a0a', path:'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z' }, // person/user
+  { color:'#6A0DAD', bg:'#1a0528', path:'M12 2a5 5 0 100 10A5 5 0 0012 2zm-7 9a7 7 0 1114 0v1H5v-1z' }                       // crown/profile
+];
+
+function buildLogoGrid() {
+  const grid = document.getElementById('preset-logos-grid');
+  if (!grid) return;
+  grid.innerHTML = LOGO_PRESETS.map((p, i) => `
+    <div class="preset-logo-icon${i === 0 ? ' selected' : ''}" 
+         style="background:${p.bg}" 
+         onclick="setPresetLogo(${i})" 
+         title="Logo ${i+1}">
+      <svg viewBox="0 0 24 24" fill="${p.color}" xmlns="http://www.w3.org/2000/svg">
+        <path d="${p.path}"/>
+      </svg>
+    </div>`).join('');
+}
+
+function setPresetLogo(idx) {
+  selectedLogoIndex = idx;
+  const p = LOGO_PRESETS[idx];
+  currentLogoData = null;
+  gameState.logoColor = p.color;
+  gameState.logoPath = p.path;
+  const preview = document.getElementById('logo-preview');
+  preview.innerHTML = `<svg width="60" height="60" viewBox="0 0 24 24" fill="${p.color}"><path d="${p.path}"/></svg>`;
+  document.querySelectorAll('.preset-logo-icon').forEach((el,i) => el.classList.toggle('selected', i === idx));
+}
+
+document.getElementById('logo-upload').addEventListener('change', function(e) {
+  let file = e.target.files[0];
+  if (file && (file.type === 'image/jpeg' || file.type === 'image/png')) {
+    let reader = new FileReader();
+    reader.onload = function(ev) {
+      let preview = document.getElementById('logo-preview');
+      preview.innerHTML = `<img src="${ev.target.result}" style="width:100%;height:100%;object-fit:cover">`;
+      currentLogoData = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  } else {
+    notify('Por favor selecciona una imagen JPG o PNG', 'bad');
+  }
+});
+
+// ==================== SAVE/LOAD SYSTEM ====================
+function showSaveLoadMenu() {
+  updateSaveSlotsDisplay();
+  document.getElementById('fullscreen-menu').style.display = 'none';
+  document.getElementById('saveload-menu').style.display = 'flex';
+}
+
+function closeSaveLoadMenu() {
+  document.getElementById('saveload-menu').style.display = 'none';
+  document.getElementById('fullscreen-menu').style.display = 'flex';
+}
+
+function updateSaveSlotsDisplay() {
+  let container = document.getElementById('save-slots');
+  let slots = [];
+  for (let i = 1; i <= 3; i++) {
+    let saveData = localStorage.getItem(`hw_tycoon_slot_${i}`);
+    if (saveData) {
+      try {
+        let data = JSON.parse(saveData);
+        slots.push(`<div class="save-slot" onclick="loadFromSlot(${i})">
+          <div class="save-slot-name">💾 Slot ${i} - ${data.gameState.companyName}</div>
+          <div class="save-slot-date">${data.date || 'Unknown date'}</div>
+        </div>`);
+      } catch(e) {
+        slots.push(`<div class="save-slot" onclick="saveToSlot(${i})">
+          <div class="save-slot-name">💾 Slot ${i} - Empty</div>
+          <div class="save-slot-empty">Click to save</div>
+        </div>`);
+      }
+    } else {
+      slots.push(`<div class="save-slot" onclick="saveToSlot(${i})">
+        <div class="save-slot-name">💾 Slot ${i} - Empty</div>
+        <div class="save-slot-empty">Click to save</div>
+      </div>`);
+    }
+  }
+  container.innerHTML = slots.join('');
+}
+
+function saveToSlot(slot) {
+  let saveData = {
+    gameState: gameState,
+    unlocked: unlocked,
+    unlockedArch: unlockedArch,
+    date: new Date().toLocaleString()
+  };
+  localStorage.setItem(`hw_tycoon_slot_${slot}`, JSON.stringify(saveData));
+  notify(`Game saved to slot ${slot}`, 'good');
+  updateSaveSlotsDisplay();
+}
+
+function loadFromSlot(slot) {
+  let saveData = localStorage.getItem(`hw_tycoon_slot_${slot}`);
+  if (!saveData) { notify(`No save in slot ${slot}`, 'bad'); return; }
+  try {
+    let data = JSON.parse(saveData);
+    gameState = data.gameState;
+    unlocked = data.unlocked;
+    if (data.unlockedArch) unlockedArch = data.unlockedArch;
+    if (gameState.logoColor) {
+      const lp = gameState.logoPath || LOGO_PRESETS[0].path;
+      document.getElementById('company-icon').src = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='${encodeURIComponent(gameState.logoColor)}'%3E%3Cpath d='${encodeURIComponent(lp)}'/%3E%3C/svg%3E`;
+    }
+    updateCompetitors();
+    calculateShares();
+    updateUI();
+    updateProductsDisplay();
+    updateMarketDisplay();
+    updateResearchDisplay();
+    updateSocketsDisplay();
+    updateProductsHistory();
+    updateCPUDesigner();
+    updateUnlockedButtons();
+    updateArchitectureOptions();
+    updateMarketingDisplay();
+    updateAllTexts();
+    closeSaveLoadMenu();
+    // close saveload fades back to menu, then we close menu properly
+    setTimeout(() => {
+      fadeOut(document.getElementById('fullscreen-menu'), () => {
+        gameState.paused = false;
+        document.getElementById('pause-btn').textContent = currentLang === 'es' ? '⏸ Pausar' : '⏸ Pause';
+        document.getElementById('game-container').style.display = 'flex';
+        startGameTimer();
+      });
+    }, 380);
+    addLog(`📂 Loaded game from slot ${slot}`, 'g');
+    notify(`Game loaded from slot ${slot}`, 'good');
+  } catch(e) { notify('Error loading save', 'bad'); }
+}
+
+function exportGame() {
+  let exportData = {
+    gameState: gameState,
+    unlocked: unlocked,
+    unlockedArch: unlockedArch,
+    version: '0.3.0',
+    exportDate: new Date().toISOString()
+  };
+  let dataStr = JSON.stringify(exportData);
+  let blob = new Blob([dataStr], {type: 'application/json'});
+  let url = URL.createObjectURL(blob);
+  let a = document.createElement('a');
+  a.href = url;
+  a.download = `${gameState.companyName}_${gameState.year}_${gameState.month+1}_${gameState.day+1}.hwt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  notify('Game exported successfully!', 'good');
+}
+
+function importGame() {
+  let input = document.getElementById('import-file');
+  input.onchange = function(e) {
+    let file = e.target.files[0];
+    if (!file) return;
+    let reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        let data = JSON.parse(ev.target.result);
+        gameState = data.gameState;
+        unlocked = data.unlocked;
+        if (data.unlockedArch) unlockedArch = data.unlockedArch;
+        if (gameState.logoColor) {
+          const lp = gameState.logoPath || LOGO_PRESETS[0].path;
+          document.getElementById('company-icon').src = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='${encodeURIComponent(gameState.logoColor)}'%3E%3Cpath d='${encodeURIComponent(lp)}'/%3E%3C/svg%3E`;
+        }
+        updateCompetitors();
+        calculateShares();
+        updateUI();
+        updateProductsDisplay();
+        updateMarketDisplay();
+        updateResearchDisplay();
+        updateSocketsDisplay();
+        updateProductsHistory();
+        updateCPUDesigner();
+        updateUnlockedButtons();
+        updateArchitectureOptions();
+        updateMarketingDisplay();
+        updateAllTexts();
+        closeSaveLoadMenu();
+        setTimeout(() => {
+          fadeOut(document.getElementById('fullscreen-menu'), () => {
+            gameState.paused = false;
+            document.getElementById('pause-btn').textContent = currentLang === 'es' ? '⏸ Pausar' : '⏸ Pause';
+            document.getElementById('game-container').style.display = 'flex';
+            startGameTimer();
+          });
+        }, 380);
+        addLog(`📂 Imported game: ${gameState.companyName}`, 'g');
+        notify('Game imported successfully!', 'good');
+      } catch(e) { notify('Error importing file', 'bad'); }
+    };
+    reader.readAsText(file);
+    input.value = '';
+  };
+  input.click();
+}
+
+function updateSocketsDisplay() {
+  updateCPUDesigner();
+  updateSocketModalList();
+}
+
+// ==================== ERA SYSTEM ====================
+const ERA_DESCS = {
+  1969: { es: 'Empiezas desde el principio con tecnología de 10 μm', en: 'Start from scratch with 10 μm technology.' },
+  1980: { es: 'Era PC. Nodos hasta 3 μm ya investigados.', en: 'PC Era. Nodes up to 3 μm already researched.' },
+  1990: { es: 'Era Internet. Nodos hasta 500 nm + CPU features desbloqueadas.', en: 'Internet Age. Nodes to 500 nm + CPU features unlocked.' },
+  2000: { es: 'Era Y2K. Tecnología avanzada hasta 180 nm. Todo desbloqueado.', en: 'Y2K Era. Advanced tech up to 180 nm. Everything unlocked.' }
+};
+
+function setStartYear(year, btn) {
+  selectedStartYear = year;
+  document.querySelectorAll('.era-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const desc = ERA_DESCS[year];
+  document.getElementById('era-desc').textContent = desc ? desc[currentLang] : '';
+}
+
+function applyEraStartTechs(startYear) {
+  if (startYear <= 1969) return;
+  TECHNOLOGIES.forEach(t => {
+    if (t.year <= startYear && t.cat !== 'arch') {
+      // Check reqs met (simple: if year is met, assume reqs are too in era context)
+      gameState.technologies[t.id] = { done: true, progress: t.turns * 30 };
+      if (t.unlock) unlocked[t.unlock] = true;
+    }
+  });
+}
+
+function startGame() {
+  let companyName = document.getElementById('new-company-name').value || "TechCorp";
+  let ceoName = document.getElementById('new-ceo-name').value || "CEO";
+  let budget = parseInt(document.getElementById('initial-budget').value);
+  let startYear = selectedStartYear || 1969;
+  
+  gameState = {
+    money: budget, year: startYear, month: 0, day: 0, reputation: 50,
+    dailyRevenue: 0, dailySales: 0, totalSales: 0, products: [], inDevelopment: [],
+    technologies: {}, researching: null, sockets: [], competitors: { cpu: [], gpu: [], ram: [], storage: [], motherboard: [] },
+    paused: false, speed: 1, devInProgress: false, companyName: companyName, ceoName: ceoName,
+    logoColor: gameState.logoColor || "#378ADD",
+    logoPath: gameState.logoPath || LOGO_PRESETS[0].path,
+    share: 0, activeCampaigns: []
+  };
+  TECHNOLOGIES.forEach(t => { gameState.technologies[t.id] = { done: false, progress: 0 }; });
+  unlocked = { cpu: true, gpu: false, ram: false, hdd: false, ssd: false, mb: false };
+  unlockedArch = { arm: false, mips: false, powerpc: false, riscv: false };
+  
+  // Apply era pre-researched techs
+  applyEraStartTechs(startYear);
+  
+  // Set company icon
+  if (currentLogoData) {
+    document.getElementById('company-icon').src = currentLogoData;
+  } else {
+    const encodedPath = encodeURIComponent(gameState.logoPath);
+    const encodedColor = encodeURIComponent(gameState.logoColor);
+    document.getElementById('company-icon').src = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='${encodedColor}'%3E%3Cpath d='${encodedPath}'/%3E%3C/svg%3E`;
+  }
+  
+  updateCompetitors();
+  calculateShares();
+  updateUI();
+  updateProductsDisplay();
+  updateMarketDisplay();
+  updateResearchDisplay();
+  updateSocketsDisplay();
+  updateProductsHistory();
+  updateCPUDesigner();
+  updateUnlockedButtons();
+  updateArchitectureOptions();
+  updateMarketingDisplay();
+  updateAllTexts();
+  
+  // Hide form, show loading screen
+  fadeOut(document.getElementById('newgame-form'), () => {
+    showLoadingScreen(() => {
+      document.getElementById('game-container').style.display = 'flex';
+      startGameTimer();
+      addLog(`🏢 ${companyName} ${currentLang === 'es' ? 'fundada por' : 'founded by'} ${ceoName} ${currentLang === 'es' ? 'con' : 'with'} ${formatMoney(budget)} ${currentLang === 'es' ? 'de capital' : 'capital'}!`, 'g');
+      if (startYear > 1969) addLog(`⏩ ${currentLang === 'es' ? 'Empezando en era' : 'Starting in era'} ${startYear}`, 'i');
+      notify(`${currentLang === 'es' ? '¡Bienvenido' : 'Welcome'}, ${ceoName}!`, 'good');
+    });
+  });
+}
+
+// ==================== FADE HELPERS ====================
+function fadeOut(el, cb) {
+  if (!el) { if (cb) cb(); return; }
+  el.style.transition = 'opacity 0.28s ease';
+  el.style.opacity = '0';
+  el.style.pointerEvents = 'none';
+  setTimeout(() => {
+    el.style.display = 'none';
+    el.style.opacity = '';
+    el.style.pointerEvents = '';
+    if (cb) cb();
+  }, 300);
+}
+
+function fadeIn(el, displayType) {
+  if (!el) return;
+  el.style.opacity = '0';
+  el.style.display = displayType || 'flex';
+  el.style.pointerEvents = 'none';
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      el.style.transition = 'opacity 0.32s ease';
+      el.style.opacity = '1';
+      el.style.pointerEvents = '';
+    });
+  });
+}
+
+// ==================== LOADING SCREEN ====================
+function showLoadingScreen(onDone) {
+  const TIPS_ES = [
+    '💡 Crea siempre un socket antes de diseñar tu primer CPU. Sin socket, el chip no puede lanzarse.',
+    '💡 Investiga nodos más pequeños en I+D para mejorar el rendimiento y la eficiencia de tus chips.',
+    '💡 Las campañas de marketing aumentan ventas y reputación. ¡La reputación impulsa más ventas!'
+  ];
+  const TIPS_EN = [
+    '💡 Always create a socket before designing your first CPU. Without a socket, the chip cannot launch.',
+    '💡 Research smaller nodes in R&D to improve the performance and efficiency of your chips.',
+    '💡 Marketing campaigns boost sales and reputation. High reputation drives even more sales!'
+  ];
+  const tips = currentLang === 'es' ? TIPS_ES : TIPS_EN;
+  const DURATION = 10000; // 10 seconds
+  const TIP_INTERVAL = DURATION / tips.length; // ~3333ms per tip
+
+  const screen = document.getElementById('loading-screen');
+  const bar = document.getElementById('loading-bar');
+  const pct = document.getElementById('loading-pct');
+  const tipEl = document.getElementById('loading-tip');
+
+  screen.style.display = 'flex';
+  screen.style.opacity = '1';
+  bar.style.width = '0%';
+  pct.textContent = '0%';
+  tipEl.textContent = tips[0];
+  tipEl.classList.remove('fade-out');
+
+  let tipIndex = 0;
+  let startTime = performance.now();
+
+  // Rotate tips
+  const tipTimer = setInterval(() => {
+    tipIndex = (tipIndex + 1) % tips.length;
+    tipEl.classList.add('fade-out');
+    setTimeout(() => {
+      tipEl.textContent = tips[tipIndex];
+      tipEl.classList.remove('fade-out');
+    }, 420);
+  }, TIP_INTERVAL);
+
+  // Progress bar animation
+  const barTimer = setInterval(() => {
+    const elapsed = performance.now() - startTime;
+    const progress = Math.min(100, (elapsed / DURATION) * 100);
+    bar.style.width = progress + '%';
+    pct.textContent = Math.round(progress) + '%';
+    if (progress >= 100) {
+      clearInterval(barTimer);
+      clearInterval(tipTimer);
+      bar.style.width = '100%';
+      pct.textContent = '100%';
+      // Fade out loading screen
+      setTimeout(() => {
+        screen.style.transition = 'opacity 0.6s ease';
+        screen.style.opacity = '0';
+        setTimeout(() => {
+          screen.style.display = 'none';
+          screen.style.opacity = '1';
+          screen.style.transition = '';
+          if (onDone) onDone();
+        }, 650);
+      }, 300);
+    }
+  }, 50);
+}
+
+function toggleMenu() {
+  gameState.paused = true;
+  document.getElementById('pause-btn').textContent = currentLang === 'es' ? '▶ Reanudar' : '▶ Resume';
+  fadeIn(document.getElementById('fullscreen-menu'));
+}
+
+function closeMenu() {
+  fadeOut(document.getElementById('fullscreen-menu'), () => {
+    gameState.paused = false;
+    document.getElementById('pause-btn').textContent = currentLang === 'es' ? '⏸ Pausar' : '⏸ Pause';
+  });
+}
+
+function showSettings() {
+  fadeOut(document.getElementById('fullscreen-menu'), () => fadeIn(document.getElementById('settings-panel')));
+}
+
+function closeSettings() {
+  fadeOut(document.getElementById('settings-panel'), () => fadeIn(document.getElementById('fullscreen-menu')));
+}
+
+function showTutorial() {
+  fadeOut(document.getElementById('fullscreen-menu'), () => fadeIn(document.getElementById('tutorial-panel')));
+}
+
+function closeTutorial() {
+  fadeOut(document.getElementById('tutorial-panel'), () => fadeIn(document.getElementById('fullscreen-menu')));
+}
+
+function showNewGame() {
+  fadeOut(document.getElementById('fullscreen-menu'), () => {
+    buildLogoGrid();
+    fadeIn(document.getElementById('newgame-form'));
+  });
+}
+
+function cancelNewGame() {
+  fadeOut(document.getElementById('newgame-form'), () => fadeIn(document.getElementById('fullscreen-menu')));
+}
+
+function showSaveLoadMenu() {
+  updateSaveSlotsDisplay();
+  fadeOut(document.getElementById('fullscreen-menu'), () => fadeIn(document.getElementById('saveload-menu')));
+}
+
+function closeSaveLoadMenu() {
+  fadeOut(document.getElementById('saveload-menu'), () => fadeIn(document.getElementById('fullscreen-menu')));
+}
+
+function updateUnlockedButtons() {
+  const t = translations[currentLang];
+  document.getElementById('gpu-btn').innerHTML = unlocked.gpu ? t.comp_gpu : '🔒 ' + t.comp_gpu;
+  document.getElementById('gpu-btn').className = unlocked.gpu ? 'comp-btn' : 'comp-btn locked';
+  document.getElementById('ram-btn').innerHTML = unlocked.ram ? t.comp_ram : '🔒 ' + t.comp_ram;
+  document.getElementById('ram-btn').className = unlocked.ram ? 'comp-btn' : 'comp-btn locked';
+  document.getElementById('hdd-btn').innerHTML = unlocked.hdd ? t.comp_hdd : '🔒 ' + t.comp_hdd;
+  document.getElementById('hdd-btn').className = unlocked.hdd ? 'comp-btn' : 'comp-btn locked';
+  document.getElementById('ssd-btn').innerHTML = unlocked.ssd ? t.comp_ssd : '🔒 ' + t.comp_ssd;
+  document.getElementById('ssd-btn').className = unlocked.ssd ? 'comp-btn' : 'comp-btn locked';
+  document.getElementById('mb-btn').innerHTML = unlocked.mb ? t.comp_mb : '🔒 ' + t.comp_mb;
+  document.getElementById('mb-btn').className = unlocked.mb ? 'comp-btn' : 'comp-btn locked';
+}
+
+setLanguage(currentLang);
+// Show main menu with fade on load
+(function() {
+  const menu = document.getElementById('fullscreen-menu');
+  menu.style.opacity = '0';
+  menu.style.display = 'flex';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    menu.style.transition = 'opacity 0.5s ease';
+    menu.style.opacity = '1';
+  }));
+})();
+</script>
+</body></html>
